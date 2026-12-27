@@ -36,6 +36,7 @@ db.brands = seedBrands.concat(kept);
 
 const byFileId = new Map(db.files.map((f) => [f.id, f]));
 let newFiles = 0;
+let demoChanged = 0;
 for (const f of seed.files || []) {
   const existing = byFileId.get(f.id);
   if (!existing) {
@@ -45,12 +46,13 @@ for (const f of seed.files || []) {
   } else if (f.demo !== undefined && existing.demo !== f.demo) {
     // only the demo marker is copied onto a stored row; counters and metadata stay
     existing.demo = f.demo;
+    demoChanged += 1;
   }
 }
 
-if (newBrands || newFiles) {
+if (newBrands || newFiles || demoChanged) {
   const tmp = DB + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
   fs.renameSync(tmp, DB);
 }
-console.log(`merge-seed: +${newBrands} brands, +${newFiles} files, total ${db.files.length} files`);
+console.log(`merge-seed: +${newBrands} brands, +${newFiles} files, ${demoChanged} demo flags, total ${db.files.length} files`);

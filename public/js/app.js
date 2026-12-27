@@ -10,30 +10,30 @@ const app = () => document.getElementById('app');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 const compact = (n) => {
+  const p = compactParts(n);
+  return p.unit ? p.num + ' ' + p.unit : p.num;
+};
+const compactParts = (n) => {
   n = Number(n || 0);
-  if (n >= 1000000) return (n / 1000000).toFixed(1).replace('.0', '') + ' مليون';
-  if (n >= 1000) return (n / 1000).toFixed(1).replace('.0', '') + ' ألف';
-  return String(n);
+  if (n >= 1000000) return { num: (n / 1000000).toFixed(1).replace('.0', ''), unit: 'مليون' };
+  if (n >= 1000) return { num: (n / 1000).toFixed(1).replace('.0', ''), unit: 'ألف' };
+  return { num: String(n), unit: '' };
 };
 const dFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
 const parseDate = (s) => new Date(s + 'T12:00:00Z');
-const relDate = (s) => {
-  const days = Math.round((Date.now() - parseDate(s).getTime()) / 86400000);
-  if (days <= 0) return 'النهاردة';
-  if (days === 1) return 'امبارح';
-  if (days < 7) return 'منذ ' + days + ' أيام';
-  if (days < 30) return 'منذ ' + Math.round(days / 7) + ' أسبوع';
-  return 'منذ ' + Math.round(days / 30) + ' شهر';
+const shortDate = (s) => {
+  const d = parseDate(s);
+  return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0');
 };
-const isNew = (s) => (Date.now() - parseDate(s).getTime()) / 86400000 <= 7;
 const typeAr = (t) => (t === 'channels' ? 'ملف قنوات' : 'سوفت');
-const typeIcon = (t) => (t === 'channels' ? 'i-list' : 'i-chip');
-const brandOf = (id) => state.brands.find((b) => b.id === id) || { id, ar: id, en: id, color: '#00D3A7' };
+const brandOf = (id) => state.brands.find((b) => b.id === id) || { id, ar: id, en: id };
 const byId = (id) => state.files.find((f) => f.id === id);
+const newest = (arr) => arr.slice().sort((a, b) => b.date.localeCompare(a.date));
+const byTop = (arr) => arr.slice().sort((a, b) => b.downloads - a.downloads);
 
 function toast(msg) {
   const el = $('#toast');
-  el.innerHTML = '<svg><use href="#i-check"/></svg><span>' + esc(msg) + '</span>';
+  el.innerHTML = '<span><svg><use href="#i-check"/></svg>' + esc(msg) + '</span>';
   el.classList.add('on');
   clearTimeout(toast._t);
   toast._t = setTimeout(() => el.classList.remove('on'), 2600);
@@ -49,212 +49,201 @@ async function loadCatalog() {
 }
 
 /* ------------------------------- components ----------------------------- */
-function fileCard(f, opts = {}) {
+function fileRow(f, i) {
   const b = brandOf(f.brand);
-  return `<a class="fcard" href="#/file/${encodeURIComponent(f.id)}">
-    ${opts.tag ? '<span class="tag-new">' + esc(opts.tag) + '</span>' : ''}
-    <span class="fcard-ico" data-t="${f.type}"><svg><use href="#${typeIcon(f.type)}"/></svg></span>
-    <span class="fcard-body">
-      <span class="fcard-title">${esc(f.title)}</span>
-      <span class="fcard-meta"><span style="color:${b.color}">${esc(b.ar)}</span><span class="sep"></span>${esc(f.model)}<span class="sep"></span><span class="mono">${esc(f.sizeLabel)}</span><span class="sep"></span>${esc(relDate(f.date))}</span>
+  return `<a class="row" href="#/file/${encodeURIComponent(f.id)}">
+    <span class="idx">${String(i + 1).padStart(2, '0')}</span>
+    <span class="body">
+      <span class="rtitle">${esc(f.title)}</span>
+      <span class="meta"><span class="type${f.type === 'channels' ? ' ch' : ''}">${typeAr(f.type)}</span><b>${esc(b.ar)}</b><i class="dot"></i>${esc(f.model)}<i class="dot"></i>${esc(f.sizeLabel)}<i class="dot"></i><span dir="ltr">${shortDate(f.date)}</span></span>
     </span>
-    <span class="fcard-dl"><svg><use href="#i-download"/></svg><span class="mono">${compact(f.downloads)}</span></span>
+    <span class="dl"><b>${compactParts(f.downloads).num}</b> <i>${compactParts(f.downloads).unit}</i><span>تحميل</span></span>
   </a>`;
 }
 
-function brandCard(b) {
-  return `<a class="bcard" style="--c:${b.color}" href="#/brand/${b.id}">
-    <span class="bcard-mark">${esc((b.en || b.ar).slice(0, 2).toUpperCase())}</span>
-    <span class="bcard-name">${esc(b.ar)}</span>
-    <span class="bcard-en">${esc(b.en)}</span>
-    <span class="bcard-count">${b.count} ملف · ${b.models.length} موديل</span>
-  </a>`;
+const rows = (files) => `<div class="rows">${files.map((f, i) => fileRow(f, i)).join('')}</div>`;
+
+function brandRow(b) {
+  return `<a class="brow" href="#/brand/${b.id}"><b>${esc(b.ar)}</b><i>${esc(b.en)}</i><span>${b.count}</span></a>`;
 }
 
-const adSlot = (label, h) => `<div class="ad" style="min-height:${h || 92}px"><b>${esc(label || 'مساحة إعلانية')}</b><span dir="ltr">320×100 · 728×90</span></div>`;
+const adSlot = (size) => `<div class="ad"><b>إعلان · مساحة إعلانية</b><span class="sz">${size}</span></div>`;
 
-function phead(title, sub, back) {
-  return `<div class="phead">
-    <a class="back" href="${back || '#/'}" aria-label="رجوع"><svg><use href="#i-chev"/></svg></a>
-    <div><h2>${esc(title)}</h2>${sub ? '<div class="sub">' + esc(sub) + '</div>' : ''}</div>
-  </div>`;
-}
-
-/* ------------------------------- views ---------------------------------- */
-function viewHome() {
-  const newest = state.files.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
-  const top = state.files.slice().sort((a, b) => b.downloads - a.downloads).slice(0, 5);
-  const s = state.stats;
-  return `
-  <section class="hero">
-    <span class="hero-badge"><span class="dot"></span> محدّث بتاريخ ${esc(dFmt.format(new Date()))}</span>
-    <div class="hero-left">
-      <h1>سوفتات وملفات قنوات<br><em>رسيفرك</em> في مكان واحد</h1>
-      <p>حمّل أحدث إصدار لجهازك بضغطة واحدة. مرتب حسب الماركة والموديل، وبدون إعلانات مزعجة.</p>
-    </div>
-    <div class="hero-right">
-      <a class="searchbar" href="#/search"><svg><use href="#i-search"/></svg><input readonly placeholder="دوّر على ماركة أو موديل…" aria-label="بحث"><span class="kbd">⌕</span></a>
-      <div class="hero-stats">
-        <div class="hstat"><b class="mono">${fmt(s.files)}</b><span>ملف متاح</span></div>
-        <div class="hstat"><b class="mono">${fmt(s.brands)}</b><span>ماركة</span></div>
-        <div class="hstat"><b class="mono">${compact(s.downloads)}</b><span>تحميل</span></div>
-      </div>
-    </div>
-  </section>
-
-  ${adSlot('مساحة إعلانية أعلى الصفحة', 96)}
-
-  <section class="sec">
-    <div class="sec-head"><div class="sec-title">أحدث الملفات</div><a class="sec-link" href="#/new">كل الملفات <svg><use href="#i-chev"/></svg></a></div>
-    <div class="hscroll">${newest.map((f) => fileCard(f, { tag: isNew(f.date) ? 'جديد' : '' })).join('')}</div>
-  </section>
-
-  <section class="sec">
-    <div class="sec-head"><div class="sec-title">الأقسام بالماركة</div><a class="sec-link" href="#/brands">الكل <svg><use href="#i-chev"/></svg></a></div>
-    <div class="bgrid">${state.brands.slice(0, 10).map(brandCard).join('')}</div>
-  </section>
-
-  <section class="sec">
-    <div class="sec-head"><div class="sec-title">الأكثر تحميلًا</div><a class="sec-link" href="#/top">الترتيب الكامل <svg><use href="#i-chev"/></svg></a></div>
-    <div class="flist">${top.map((f, i) => `<div class="rank"><span class="rank-n mono">${i + 1}</span>${fileCard(f)}</div>`).join('')}</div>
-  </section>
-
-  ${adSlot('مساحة إعلانية وسط الصفحة', 110)}
-
-  <section class="sec">
-    <div class="card">
-      <h3><svg><use href="#i-shield"/></svg> الملفات كلها متجربة</h3>
-      <p>كل سوفت وكل ملف قنوات بنجرّبه على الجهاز قبل النشر، وبنكتب تاريخ الإصدار وحجم الملف والملاحظات قبل ما تحمّل. لو الملف مش شغال معاك، ابعت لنا الموديل والسوفت الحالي وهنساعدك.</p>
-    </div>
-  </section>
-
-  <footer class="foot">
-    <div class="foot-links"><a href="#/brands">الأقسام</a><a href="#/search">بحث</a><a href="#/admin">لوحة التحكم</a><a href="#/new">أحدث الملفات</a></div>
+function footer() {
+  return `<footer class="foot">
+    <span class="fname">مكتبة سوفتات</span><span class="fen">MKTABETSOFTAT</span>
+    <div class="foot-links"><a href="#/brands">الأقسام</a><a href="#/new">أحدث الملفات</a><a href="#/top">الأكثر تحميلًا</a><a href="#/search">بحث</a><a href="#/admin">لوحة التحكم</a></div>
     <div>© ${new Date().getFullYear()} مكتبة سوفتات · كل الحقوق محفوظة</div>
-    <div style="opacity:.7">تقدر تضيف الموقع على شاشة موبايلك من قائمة المتصفح: إضافة إلى الشاشة الرئيسية.</div>
+    <div class="fine">تقدر تضيف الموقع على شاشة موبايلك من قائمة المتصفح: إضافة إلى الشاشة الرئيسية.</div>
   </footer>`;
 }
 
-function viewBrands() {
-  return `${phead('كل الأقسام', state.stats.brands + ' ماركة · ' + state.stats.files + ' ملف')}
-  <div class="bgrid">${state.brands.map(brandCard).join('')}</div>
-  ${adSlot('مساحة إعلانية في صفحة الأقسام', 96)}
-  ${footerMini()}`;
+const backLink = (label, href) => `<a class="back" href="${href}"><svg><use href="#i-chev"/></svg>${esc(label)}</a>`;
+
+/* ------------------------------- views ---------------------------------- */
+function viewHome() {
+  const s = state.stats;
+  return `
+  <div class="kicker">أحدث الإصدارات</div>
+  <h1>سوفت وملفات قنوات، <em>مرتّبة ومراجَعة</em> لجهازك</h1>
+  <p class="deck">كل ملف هنا منشور بتاريخ إصداره وحجمه وملاحظاته، ومجرَّب على أجهزة حقيقية قبل النشر. تدوّر بالموديل، تلاقي الإصدار الأخير في سطر واحد.</p>
+  <a class="search" href="#/search"><svg><use href="#i-search"/></svg><span>دوّر بالماركة أو الموديل…</span><i class="hint">بحث</i></a>
+  <div class="stats">
+    <div class="stat"><b>${fmt(s.files)}</b><span>ملف متاح</span></div>
+    <div class="stat"><b>${fmt(s.brands)}</b><span>ماركة</span></div>
+    <div class="stat"><b>${compact(s.downloads)}</b><span>تحميل</span></div>
+  </div>
+
+  ${adSlot('320 × 100')}
+
+  <section class="sec">
+    <div class="shead"><h2>أحدث الملفات</h2><a href="#/new">كل الملفات ←</a></div>
+    ${rows(newest(state.files).slice(0, 8))}
+  </section>
+
+  <section class="sec">
+    <div class="shead"><h2>فهرس الماركات</h2><a href="#/brands">الكل ←</a></div>
+    <div class="bidx">${state.brands.map(brandRow).join('')}</div>
+  </section>
+
+  ${adSlot('728 × 90')}
+
+  <section class="sec">
+    <div class="shead"><h2>الأكثر تحميلًا</h2><a href="#/top">الترتيب ←</a></div>
+    ${rows(byTop(state.files).slice(0, 5))}
+  </section>
+
+  <section class="blk">
+    <h3>الملفات كلها متجرَّبة</h3>
+    <p>كل سوفت وكل ملف قنوات بنجرّبه على الجهاز قبل النشر، وبنكتب تاريخ الإصدار وحجم الملف والملاحظات قبل ما تحمّل. لو الملف مش شغال معاك، ابعت لنا الموديل والسوفت الحالي وهنساعدك.</p>
+  </section>
+  ${footer()}`;
 }
 
-function footerMini() {
-  return `<footer class="foot"><div class="foot-links"><a href="#/">الرئيسية</a><a href="#/search">بحث</a><a href="#/admin">لوحة التحكم</a></div><div>© ${new Date().getFullYear()} مكتبة سوفتات</div></footer>`;
+function viewBrands() {
+  return `${backLink('الرئيسية', '#/')}
+  <div class="kicker">الأقسام</div>
+  <h1>كل الماركات</h1>
+  <p class="deck">${state.stats.brands} ماركة و${state.stats.models} موديل و${state.stats.files} ملف. اختار ماركتك من تحت.</p>
+  <section class="sec">
+    <div class="shead"><h2>فهرس الماركات</h2><span>${state.stats.files} ملف</span></div>
+    <div class="bidx">${state.brands.map(brandRow).join('')}</div>
+  </section>
+  ${adSlot('320 × 100')}
+  ${footer()}`;
 }
 
 function viewBrand(id, modelFilter) {
   const b = brandOf(id);
   const all = state.files.filter((f) => f.brand === id);
-  if (!all.length) return `${phead('ماركة غير موجودة', '', '#/brands')}<div class="sempty"><b>مفيش ملفات لهذه الماركة</b><span>ارجع للأقسام واختار ماركة تانية</span></div>`;
+  if (!all.length) return `${backLink('الأقسام', '#/brands')}<div class="sempty"><b>مفيش ملفات للماركة دي</b><span>ارجع للأقسام واختار ماركة تانية</span></div>`;
   const models = [...new Set(all.map((f) => f.model))];
   const files = modelFilter ? all.filter((f) => f.model === modelFilter) : all;
-  const sorted = files.slice().sort((x, y) => y.date.localeCompare(x.date));
   const dl = all.reduce((s, f) => s + f.downloads, 0);
-  return `${phead('الأقسام', '', '#/brands')}
-  <section class="bhero" style="--c:${b.color}">
-    <div class="bhero-top">
-      <span class="bhero-mark">${esc((b.en || b.ar).slice(0, 2).toUpperCase())}</span>
-      <div><h2>${esc(b.ar)}</h2><div class="en">${esc(b.en)}</div></div>
-    </div>
-    <div class="bhero-stats">
-      <div><b class="mono">${all.length}</b><span>ملف</span></div>
-      <div><b class="mono">${models.length}</b><span>موديل</span></div>
-      <div><b class="mono">${compact(dl)}</b><span>تحميل</span></div>
-    </div>
+  return `${backLink('الأقسام', '#/brands')}
+  <div class="kicker">الماركة</div>
+  <h1>${esc(b.ar)}</h1>
+  <p class="deck">${esc(b.en)} · ${all.length} ملف · ${models.length} موديل · ${compact(dl)} تحميل</p>
+  <div class="modelrow">
+    <a class="${!modelFilter ? 'on' : ''}" href="#/brand/${id}">كل الموديلات</a>
+    ${models.map((m) => `<a class="${modelFilter === m ? 'on' : ''}" href="#/brand/${id}?model=${encodeURIComponent(m)}">${esc(m)}</a>`).join('')}
+  </div>
+  <section class="sec">
+    <div class="shead"><h2>${modelFilter ? esc(modelFilter) : 'كل الملفات'}</h2><span>${newest(files).length} ملف</span></div>
+    ${rows(newest(files))}
   </section>
-  <div class="chips">
-    <a class="chip ${!modelFilter ? 'on' : ''}" href="#/brand/${id}">كل الموديلات</a>
-    ${models.map((m) => `<a class="chip ${modelFilter === m ? 'on' : ''}" href="#/brand/${id}?model=${encodeURIComponent(m)}">${esc(m)}</a>`).join('')}
-  </div>
-  <div class="sec">
-    <div class="sec-head"><div class="sec-title">${modelFilter ? esc(modelFilter) : 'كل الملفات'}</div><span class="sec-link">${sorted.length} ملف</span></div>
-    <div class="flist">${sorted.map((f) => fileCard(f, { tag: isNew(f.date) ? 'جديد' : '' })).join('')}</div>
-  </div>
-  ${adSlot('مساحة إعلانية في صفحة الماركة', 96)}
-  ${footerMini()}`;
+  ${adSlot('320 × 100')}
+  ${footer()}`;
 }
 
 function viewList(kind) {
-  const files = state.files.slice();
-  if (kind === 'top') files.sort((a, b) => b.downloads - a.downloads);
-  else files.sort((a, b) => b.date.localeCompare(a.date));
-  const title = kind === 'top' ? 'الأكثر تحميلًا' : 'أحدث الملفات';
-  const list = kind === 'top'
-    ? files.slice(0, 20).map((f, i) => `<div class="rank"><span class="rank-n mono">${i + 1}</span>${fileCard(f)}</div>`).join('')
-    : files.map((f) => fileCard(f, { tag: isNew(f.date) ? 'جديد' : '' })).join('');
-  return `${phead(title, files.length + ' ملف')}<div class="flist">${list}</div>${adSlot('مساحة إعلانية', 96)}${footerMini()}`;
+  let files = state.files.slice();
+  let title = 'أحدث الملفات';
+  let sub = '';
+  if (kind === 'top') { files = byTop(files).slice(0, 20); title = 'الأكثر تحميلًا'; sub = 'أعلى 20 ملف في عدد التحميلات'; }
+  else if (kind === 'channels') { files = newest(files.filter((f) => f.type === 'channels')); title = 'ملفات القنوات'; sub = 'كل ملفات القنوات مرتبة بالأحدث'; }
+  else { files = newest(files); sub = 'كل الملفات مرتبة بتاريخ الإصدار'; }
+  return `${backLink('الرئيسية', '#/')}
+  <div class="kicker">${kind === 'channels' ? 'ملفات قنوات' : kind === 'top' ? 'الترتيب' : 'الأرشيف'}</div>
+  <h1>${title}</h1>
+  <p class="deck">${sub} · ${files.length} ملف</p>
+  <section class="sec">
+    <div class="shead"><h2>${title}</h2><span>${files.length} ملف</span></div>
+    ${rows(files)}
+  </section>
+  ${adSlot('320 × 100')}
+  ${footer()}`;
 }
 
 function viewFile(id) {
   const f = byId(id);
-  if (!f) return `${phead('الملف غير موجود', '', '#/')}<div class="sempty"><b>الملف مش موجود</b><span>يمكن اتحذف أو اللينك قديم</span></div>`;
+  if (!f) return `${backLink('الرئيسية', '#/')}<div class="sempty"><b>الملف مش موجود</b><span>يمكن اتحذف أو اللينك قديم</span></div>`;
   const b = brandOf(f.brand);
-  const similar = state.files.filter((x) => x.id !== f.id && (x.brand === f.brand || x.type === f.type)).slice(0, 3);
+  const similar = state.files.filter((x) => x.id !== f.id && (x.brand === f.brand || x.type === f.type)).slice(0, 4);
   const days = Object.keys(f.daily || {}).sort().slice(-7);
   const max = Math.max(1, ...days.map((d) => f.daily[d]));
-  const bars = days.map((d) => `<i style="height:${Math.max(8, Math.round((f.daily[d] / max) * 100))}%" title="${f.daily[d]} تحميل"></i>`).join('');
-  const dayNames = days.map((d) => `<span>${esc(new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'short' }).format(parseDate(d)))}</span>`).join('');
-  return `${phead('تفاصيل الملف', '', '#/brand/' + f.brand)}
-  <section class="fhero">
-    <span class="typepill" data-t="${f.type}"><svg><use href="#${typeIcon(f.type)}"/></svg> ${typeAr(f.type)}</span>
-    <h1>${esc(f.title)}</h1>
-    <div class="path"><a href="#/brand/${f.brand}">${esc(b.ar)}</a> <span>·</span> <a href="#/brand/${f.brand}?model=${encodeURIComponent(f.model)}">${esc(f.model)}</a></div>
-    <div class="metagrid">
-      <div><span>الإصدار</span><b class="mono">${esc(f.version || '—')}</b></div>
-      <div><span>تاريخ الإصدار</span><b>${esc(dFmt.format(parseDate(f.date)))}</b></div>
-      <div><span>حجم الملف</span><b class="mono">${esc(f.sizeLabel)}</b></div>
-      <div><span>عدد التحميلات</span><b class="mono" id="dlcount">${fmt(f.downloads)}</b></div>
-    </div>
+  const bars = days.map((d) => `<i style="height:${Math.max(6, Math.round((f.daily[d] / max) * 100))}%" title="${f.daily[d]}"></i>`).join('');
+  const dayNames = days.map((d) => `<span>${esc(new Intl.DateTimeFormat('ar-EG', { weekday: 'short' }).format(parseDate(d)))}</span>`).join('');
+  return `${backLink(b.ar, '#/brand/' + f.brand)}
+  <div class="kicker">${typeAr(f.type)}</div>
+  <h1 class="ftitle">${esc(f.title.split('·')[0].trim())}</h1>
+  ${f.title.includes('·') ? '<div class="vsub">' + esc(f.title.split('·').slice(1).join('·').trim()) + '</div>' : ''}
+  <div class="path"><a href="#/brand/${f.brand}">${esc(b.ar)}</a><span class="sep">·</span><a href="#/brand/${f.brand}?model=${encodeURIComponent(f.model)}">${esc(f.model)}</a></div>
+
+  <div class="metagrid">
+    <div><span>الإصدار</span><b dir="ltr">${esc(f.version || '—')}</b></div>
+    <div><span>تاريخ الإصدار</span><b class="ar">${esc(dFmt.format(parseDate(f.date)))}</b></div>
+    <div><span>حجم الملف</span><b class="ar">${esc(f.sizeLabel)}</b></div>
+    <div><span>عدد التحميلات</span><b id="dlcount" dir="ltr">${fmt(f.downloads)}</b></div>
+  </div>
+
+  <section class="blk">
+    <h3>ملاحظات الإصدار</h3>
+    <p>${esc(f.notes || 'لا توجد ملاحظات على الإصدار ده.')}</p>
   </section>
 
-  <div class="card">
-    <h3><svg><use href="#i-list"/></svg> ملاحظات الإصدار</h3>
-    <p>${esc(f.notes || 'لا توجد ملاحظات على هذا الإصدار.')}</p>
-  </div>
-
-  <div class="card">
-    <h3><svg><use href="#i-download"/></svg> التحميلات آخر 7 أيام</h3>
+  <section class="blk">
+    <h3>التحميلات آخر 7 أيام</h3>
     <div class="chart">${bars}</div>
     <div class="chart-x">${dayNames}</div>
-  </div>
+  </section>
 
-  <div class="card">
-    <h3><svg><use href="#i-shield"/></svg> طريقة التحميل والتركيب</h3>
+  <section class="blk">
+    <h3>طريقة التحميل والتركيب</h3>
     <ol class="steps">
       <li>اضغط على زر التحميل تحت، وافتح الملف اللي اتحمّل على الكمبيوتر أو الموبايل.</li>
       <li>لو الملف مضغوط (ZIP أو RAR)، فك الضغط عنه على الفلاشة، وخلي الملف في الفلاشة الأساسي مش جوّا فولدر.</li>
       <li>وصل الفلاشة بالرسيفر، وادخل على قائمة USB أو التحديث، واختار الملف وابدأ.</li>
       <li>سيب الجهاز يخلص لوحده وما تفصلش الكهرباء عنه، وبعدها اعمل بحث تلقائي لو الملف سوفت.</li>
     </ol>
-  </div>
+  </section>
 
-  <div class="sec">
-    <div class="sec-head"><div class="sec-title">ملفات مشابهة</div></div>
-    <div class="flist">${similar.map((x) => fileCard(x)).join('')}</div>
-  </div>
+  ${adSlot('320 × 100')}
 
-  ${adSlot('مساحة إعلانية أسفل التفاصيل', 96)}
-  ${footerMini()}
-  <div class="dlbar"><button class="btn" id="dlbtn"><svg><use href="#i-download"/></svg> تحميل ${typeAr(f.type)} · ${esc(f.sizeLabel)}</button></div>`;
+  <section class="sec">
+    <div class="shead"><h2>ملفات مشابهة</h2><span>${similar.length} ملف</span></div>
+    ${rows(similar)}
+  </section>
+  ${footer()}
+  <div class="dlbar"><div class="in"><button class="btn" id="dlbtn"><svg><use href="#i-download"/></svg> تحميل ${typeAr(f.type)} · ${esc(f.sizeLabel)}</button></div></div>`;
 }
 
 function viewSearch() {
-  return `${phead('بحث', 'اكتب ماركة أو موديل أو نوع الملف', '#/')}
-  <div class="searchbar"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="إيكولينك، كيوماكس H4، ملف قنوات…" value="${esc(state.q)}" autocomplete="off"><span class="kbd">⌕</span></div>
-  <div class="chips" id="qchips">
-    <button class="chip" data-q="ملف قنوات">ملفات قنوات</button>
-    <button class="chip" data-q="سوفت">سوفتات</button>
-    <button class="chip" data-q="إيكولينك">إيكولينك</button>
-    <button class="chip" data-q="كيوماكس">كيوماكس</button>
-    <button class="chip" data-q="تايجر">تايجر</button>
-    <button class="chip" data-q="ستارسات">ستارسات</button>
+  return `${backLink('الرئيسية', '#/')}
+  <div class="kicker">بحث</div>
+  <h1>دوّر على ملفك</h1>
+  <p class="deck">اكتب اسم الماركة، أو رقم الموديل، أو نوع الملف. جرّب بالإنجليزي لو العربي مطلعش نتيجة.</p>
+  <div class="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="إيكولينك، كيوماكس H4، ملف قنوات…" value="${esc(state.q)}" autocomplete="off"></div>
+  <div class="modelrow" id="qchips">
+    <a href="#" data-q="ملف قنوات">ملفات قنوات</a>
+    <a href="#" data-q="سوفت">سوفتات</a>
+    <a href="#" data-q="إيكولينك">إيكولينك</a>
+    <a href="#" data-q="كيوماكس">كيوماكس</a>
+    <a href="#" data-q="تايجر">تايجر</a>
+    <a href="#" data-q="ستارسات">ستارسات</a>
   </div>
   <div id="sres" class="sres"></div>
-  ${footerMini()}`;
+  ${footer()}`;
 }
 
 function runSearch() {
@@ -267,32 +256,39 @@ function runSearch() {
     return [f.title, f.model, b.ar, b.en, typeAr(f.type), f.version].join(' ').toLowerCase().includes(q);
   });
   box.innerHTML = res.length
-    ? `<div class="sec-head" style="margin-top:6px"><div class="sec-title">${res.length} نتيجة</div></div>` + res.map((f) => fileCard(f)).join('')
+    ? `<div class="shead" style="margin-top:22px"><h2>${res.length} نتيجة</h2><span>${esc(state.q)}</span></div>` + rows(newest(res))
     : `<div class="sempty"><b>مفيش نتائج لـ "${esc(state.q)}"</b><span>جرّب اسم الماركة بالإنجليزي أو رقم الموديل</span></div>`;
 }
 
 /* ------------------------------- admin ---------------------------------- */
 function viewAdmin() {
   if (!state.token) {
-    return `${phead('لوحة التحكم', 'دخول محمد فقط', '#/')}
-    <div class="card">
-      <h3><svg><use href="#i-shield"/></svg> تسجيل الدخول</h3>
+    return `${backLink('الرئيسية', '#/')}
+    <div class="kicker">لوحة التحكم</div>
+    <h1>دخول محمد</h1>
+    <p class="deck">الصفحة دي ليك لوحدك. منها ترفع سوفت أو ملف قنوات جديد، وتشوف التحميلات، وتمسح أي ملف.</p>
+    <section class="blk">
+      <h3>تسجيل الدخول</h3>
       <div class="field"><label for="pass">كلمة السر</label><input id="pass" type="password" placeholder="••••••••" autocomplete="current-password"></div>
-      <button class="btn" id="loginbtn">دخول</button>
-      <div class="note">لوحة التحكم دي بتخليك ترفع سوفت أو ملف قنوات جديد، وتشوف عدد التحميلات، وتمسح ملف. كلمة السر الافتراضية في النسخة التجريبية: sofa2026</div>
-    </div>`;
+      <button class="btn ink" id="loginbtn">دخول</button>
+      <div class="note">كلمة السر الافتراضية في النسخة التجريبية: sofa2026. غيّرها من متغير ADMIN_PASSWORD على السيرفر.</div>
+    </section>`;
   }
-  const recent = state.files.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
-  return `${phead('لوحة التحكم', 'مرحبًا محمد', '#/')}
+  const recent = newest(state.files).slice(0, 10);
+  return `${backLink('الرئيسية', '#/')}
+  <div class="kicker">لوحة التحكم</div>
+  <h1>مرحبًا محمد</h1>
+  <p class="deck">من هنا بتنشر ملف جديد في دقيقة، والعداد بيبدأ من صفر ويزيد مع كل تحميل.</p>
+
   <div class="statgrid">
-    <div><b class="mono">${fmt(state.stats.files)}</b><span>ملف منشور</span></div>
-    <div><b class="mono">${compact(state.stats.downloads)}</b><span>إجمالي التحميلات</span></div>
-    <div><b class="mono">${fmt(state.stats.brands)}</b><span>ماركة</span></div>
-    <div><b class="mono">${fmt(state.stats.models)}</b><span>موديل</span></div>
+    <div><b>${fmt(state.stats.files)}</b><span>ملف منشور</span></div>
+    <div><b>${compact(state.stats.downloads)}</b><span>إجمالي التحميلات</span></div>
+    <div><b>${fmt(state.stats.brands)}</b><span>ماركة</span></div>
+    <div><b>${fmt(state.stats.models)}</b><span>موديل</span></div>
   </div>
 
-  <div class="card">
-    <h3><svg><use href="#i-upload"/></svg> رفع ملف جديد</h3>
+  <section class="blk">
+    <h3>رفع ملف جديد</h3>
     <form id="upform">
       <div class="field"><label>الماركة</label>
         <select id="brandsel">${state.brands.map((b) => `<option value="${b.id}">${esc(b.ar)} · ${esc(b.en)}</option>`).join('')}<option value="__new">+ ماركة جديدة</option></select>
@@ -316,24 +312,25 @@ function viewAdmin() {
       <div class="prog" id="prog"><i></i></div>
       <button class="btn" type="submit" id="upbtn"><svg><use href="#i-upload"/></svg> نشر الملف</button>
     </form>
-    <div class="note">الملف بيتحفظ على السيرفر، والعدّاد بيبدأ من صفر ويزيد مع كل تحميل.</div>
-  </div>
+  </section>
 
-  <div class="card">
-    <h3><svg><use href="#i-list"/></svg> أحدث الملفات</h3>
+  <section class="blk">
+    <h3>أحدث الملفات</h3>
     ${recent.map((f) => `<div class="adminrow">
-      <span class="fcard-ico" data-t="${f.type}" style="width:34px;height:34px;border-radius:10px"><svg style="width:16px;height:16px"><use href="#${typeIcon(f.type)}"/></svg></span>
+      <span class="tagon">${f.type === 'channels' ? 'قنوات' : 'سوفت'}</span>
       <span class="t"><b>${esc(f.title)}</b><span>${esc(f.model)} · ${esc(f.sizeLabel)} · ${fmt(f.downloads)} تحميل</span></span>
-      <button class="icon-mini danger" data-del="${f.id}" aria-label="حذف"><svg><use href="#i-trash"/></svg></button>
+      <button class="btn-mini danger" data-del="${f.id}" aria-label="حذف"><svg style="width:14px;height:14px"><use href="#i-trash"/></svg></button>
     </div>`).join('')}
-  </div>
-  <button class="btn-ghost" id="logout" style="margin-top:14px;width:100%">خروج</button>
-  ${footerMini()}`;
+  </section>
+  <button class="btn ghost" id="logout" style="margin-top:18px">خروج</button>
+  ${footer()}`;
 }
 
 /* ------------------------------- router --------------------------------- */
 function setNav(name) {
   document.querySelectorAll('#tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.nav === name));
+  document.querySelectorAll('#mastnav a').forEach((a) => a.classList.toggle('on', a.dataset.nav === name));
+  app().classList.toggle('with-dl', name === 'file');
 }
 
 function route() {
@@ -347,15 +344,31 @@ function route() {
   if (parts.length === 0) { html = viewHome(); }
   else if (parts[0] === 'brands') { html = viewBrands(); nav = 'brands'; }
   else if (parts[0] === 'brand') { html = viewBrand(parts[1], params.get('model')); nav = 'brands'; }
-  else if (parts[0] === 'file') { html = viewFile(parts[1]); nav = ''; }
+  else if (parts[0] === 'file') { html = viewFile(parts[1]); nav = 'file'; }
   else if (parts[0] === 'search') { html = viewSearch(); nav = 'search'; }
   else if (parts[0] === 'admin') { html = viewAdmin(); nav = 'admin'; }
   else if (parts[0] === 'new') { html = viewList('new'); }
   else if (parts[0] === 'top') { html = viewList('top'); }
+  else if (parts[0] === 'type' && parts[1] === 'channels') { html = viewList('channels'); }
   else { html = viewHome(); }
   app().innerHTML = html;
+  document.title = titleFor(parts);
   setNav(nav);
   afterRender(parts);
+}
+
+function titleFor(parts) {
+  const SITE = 'مكتبة سوفتات';
+  if (!parts.length) return SITE + ' · سوفت وملفات قنوات الرسيفرات';
+  if (parts[0] === 'file') { const f = byId(parts[1]); return f ? f.title + ' · ' + SITE : SITE; }
+  if (parts[0] === 'brand') { const b = brandOf(parts[1]); return b.ar + ' · ' + SITE; }
+  if (parts[0] === 'brands') return 'كل الماركات · ' + SITE;
+  if (parts[0] === 'search') return 'بحث · ' + SITE;
+  if (parts[0] === 'admin') return 'لوحة التحكم · ' + SITE;
+  if (parts[0] === 'new') return 'أحدث الملفات · ' + SITE;
+  if (parts[0] === 'top') return 'الأكثر تحميلًا · ' + SITE;
+  if (parts[0] === 'type') return 'ملفات القنوات · ' + SITE;
+  return SITE;
 }
 
 function afterRender(parts) {
@@ -368,7 +381,8 @@ function afterRender(parts) {
   if (q) {
     q.addEventListener('input', () => { state.q = q.value; runSearch(); });
     runSearch();
-    document.querySelectorAll('#qchips .chip').forEach((c) => c.addEventListener('click', () => {
+    document.querySelectorAll('#qchips a').forEach((c) => c.addEventListener('click', (e) => {
+      e.preventDefault();
       state.q = c.dataset.q; q.value = state.q; runSearch();
     }));
     setTimeout(() => q.focus({ preventScroll: true }), 120);
@@ -480,6 +494,8 @@ function uploadFile(e) {
 
 /* ------------------------------- boot ----------------------------------- */
 (async function boot() {
+  const md = $('#mastdate');
+  if (md) md.textContent = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
   try {
     await loadCatalog();
   } catch (e) {

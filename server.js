@@ -384,6 +384,48 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // clear impossible dates / junk versions across the catalog
+  if (pathname === '/api/admin/fix-dates' && method === 'POST') {
+    if (!uploadAuthOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 65536) req.destroy(); });
+    req.on('end', () => {
+      let p = null;
+      try { p = JSON.parse(body || '{}'); } catch (_) {}
+      p = p || {};
+      db = readDB();
+      const dry = !!p.dry;
+      const now = new Date();
+      const maxD = new Date(now.getTime() + 3 * 864e5).toISOString().slice(0, 10);
+      const minD = '2008-01-01';
+      const clearDates = new Set((Array.isArray(p.clear_dates) ? p.clear_dates : []).map((x) => String(x).slice(0, 10)));
+      const isDateLike = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) || /^\d{1,2}[.\/]\d{1,2}[.\/]\d{2,4}$/.test(v);
+      const isHash = (v) => /^[0-9a-f]{16,}$/i.test(v) || /^[0-9a-f]{8}-[0-9a-f]{4}/i.test(v);
+      const byYear = {};
+      let badDates = 0, noDate = 0, badVersions = 0, clearedByList = 0;
+      const samples = [];
+      for (const f of db.files) {
+        const d = String(f.date || '').slice(0, 10);
+        if (!d) noDate++;
+        else byYear[d.slice(0, 4)] = (byYear[d.slice(0, 4)] || 0) + 1;
+        let clearD = false;
+        if (d && (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < minD || d > maxD)) { clearD = true; badDates++; }
+        else if (d && clearDates.has(d)) { clearD = true; clearedByList++; }
+        const v = String(f.version || '').trim();
+        const clearV = !!v && (isDateLike(v) || isHash(v) || (d && v === d));
+        if (clearV) badVersions++;
+        if (samples.length < 8 && (clearD || clearV)) samples.push({ id: f.id, model: f.model, date: f.date, version: f.version });
+        if (!dry) {
+          if (clearD) f.date = '';
+          if (clearV) f.version = '';
+        }
+      }
+      if (!dry) save();
+      return sendJSON(res, 200, { ok: true, dry, bad_dates: badDates, cleared_by_list: clearedByList, no_date: noDate, bad_versions: badVersions, by_year: byYear, samples });
+    });
+    return;
+  }
+
   // drop a row's local bytes once an external href serves the same file
   if (pathname === '/api/admin/drop-local' && method === 'POST') {
     if (!uploadAuthOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });

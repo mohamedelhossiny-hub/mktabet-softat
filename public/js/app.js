@@ -421,7 +421,7 @@ function viewFile(id) {
 
   <div class="metagrid">
     <div><span>الإصدار</span><b dir="ltr">${esc(f.version || '—')}</b></div>
-    <div><span>تاريخ الإصدار</span><b class="ar">${esc(dFmt.format(parseDate(f.date)))}</b>${hijri(parseDate(f.date)) ? `<em class="hijri ar">· ${esc(hijri(parseDate(f.date)))}</em>` : ''}</div>
+    <div><span>تاريخ الإصدار</span><b class="ar">${f.date ? esc(dFmt.format(parseDate(f.date))) : '—'}</b>${f.date && hijri(parseDate(f.date)) ? `<em class="hijri ar">· ${esc(hijri(parseDate(f.date)))}</em>` : ''}</div>
     <div><span>حجم الملف</span><b class="ar">${esc(f.sizeLabel)}</b></div>
     <div><span>عدد التحميلات</span><b id="dlcount" dir="ltr">${fmt(f.downloads)}</b></div>
     ${((b.attrs || []).filter((a) => f.attrs && f.attrs[a.key]).map((a) => {

@@ -382,6 +382,31 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // drop a row's local bytes once an external href serves the same file
+  if (pathname === '/api/admin/drop-local' && method === 'POST') {
+    if (!uploadAuthOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 4096) req.destroy(); });
+    req.on('end', () => {
+      let p = null;
+      try { p = JSON.parse(body || '{}'); } catch (_) {}
+      if (!p || !p.id) return sendJSON(res, 400, { ok: false, error: 'معرف الملف مطلوب' });
+      db = readDB();
+      const f = db.files.find((x) => x.id === p.id);
+      if (!f) return sendJSON(res, 404, { ok: false, error: 'الملف غير موجود' });
+      if (!f.href) return sendJSON(res, 400, { ok: false, error: 'مفيش رابط خارجي، مش هحذف الملف المحلي' });
+      let freed = 0;
+      if (f.stored) {
+        const target = path.join(UPLOADS, path.basename(f.stored));
+        try { freed = fs.statSync(target).size; fs.unlinkSync(target); } catch (_) {}
+        f.stored = null;
+      }
+      save();
+      return sendJSON(res, 200, { ok: true, freedBytes: freed });
+    });
+    return;
+  }
+
   // drop duplicate rows that point at the same external href, keeping the first
   if (pathname === '/api/admin/dedupe' && method === 'POST') {
     if (!uploadAuthOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });

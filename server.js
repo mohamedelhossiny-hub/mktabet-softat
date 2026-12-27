@@ -448,7 +448,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/api/admin/update' && method === 'POST') {
-    if (!authOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
+    if (!uploadAuthOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
     let body = '';
     req.on('data', (c) => { body += c; if (body.length > 16384) req.destroy(); });
     req.on('end', () => {

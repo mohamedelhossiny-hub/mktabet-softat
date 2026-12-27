@@ -130,7 +130,8 @@ function publicFile(f) {
     daily: f.daily || {},
     attrs: f.attrs || null,
     featured: !!f.featured,
-    demo: !!f.demo
+    demo: !!f.demo,
+    href: f.href || ''
   };
 }
 
@@ -291,6 +292,7 @@ const server = http.createServer((req, res) => {
         daily: {},
         stored,
         original,
+        ...(meta.href && /^https?:\/\//i.test(String(meta.href)) ? { href: String(meta.href).trim() } : {}),
         ...(Object.keys(attrs).length ? { attrs } : {})
       };
       db.files.unshift(entry);
@@ -354,6 +356,11 @@ const server = http.createServer((req, res) => {
       db = readDB();
       const f = db.files.find((x) => x.id === p.id);
       if (!f) return sendJSON(res, 404, { ok: false, error: 'الملف غير موجود' });
+      if (typeof p.href === 'string') {
+        const h = p.href.trim();
+        if (h && !/^https?:\/\//i.test(h)) return sendJSON(res, 400, { ok: false, error: 'الرابط لازم يبدأ بـ http' });
+        f.href = h;
+      }
       for (const k of ['title', 'version', 'date', 'notes', 'model']) {
         if (typeof p[k] === 'string') f[k] = p[k].trim();
       }
@@ -401,8 +408,12 @@ const server = http.createServer((req, res) => {
     f.daily = f.daily || {};
     f.daily[day] = (f.daily[day] || 0) + 1;
     save();
+    if (f.href) {
+      res.writeHead(302, { Location: f.href, 'Cache-Control': 'no-store' });
+      return res.end();
+    }
     const src = path.join(UPLOADS, f.stored || '');
-    const dlName = encodeURIComponent(`${f.brand}-${f.model}-${f.type === 'channels' ? 'channels' : 'software'}.${path.extname(f.stored || '') || 'bin'}`);
+    const dlName = encodeURIComponent(`${f.brand}-${f.model}-${f.type === 'channels' ? 'channels' : f.type === 'tools' ? 'tool' : 'software'}.${path.extname(f.stored || '') || 'bin'}`);
     if (!f.stored || !fs.existsSync(src)) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end('ملف التنزيل غير متاح');

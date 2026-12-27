@@ -102,6 +102,7 @@ function publicFile(f) {
     notes: f.notes || '',
     downloads: f.downloads || 0,
     daily: f.daily || {},
+    attrs: f.attrs || null,
     featured: !!f.featured
   };
 }
@@ -119,6 +120,7 @@ function catalog() {
         en: b.en,
         tagline: b.tagline || '',
         color: b.color || '#00D3A7',
+        attrs: Array.isArray(b.attrs) ? b.attrs : [],
         count: mine.length,
         models: [...new Set(mine.map((f) => f.model))],
         downloads: mine.reduce((s, f) => s + f.downloads, 0)
@@ -230,6 +232,13 @@ const server = http.createServer((req, res) => {
       const typeAr = type === 'channels' ? 'ملف قنوات' : 'سوفت';
       const brandObj = brandById(brandId);
       const id = slugify(`${brandId}-${meta.model}-${type}-${stamp}`);
+      const attrs = {};
+      if (meta.attrs && typeof meta.attrs === 'object') {
+        for (const k of ['ram', 'wifi']) {
+          const val = String(meta.attrs[k] || '').trim().slice(0, 24);
+          if (val) attrs[k] = val;
+        }
+      }
       const entry = {
         id,
         brand: brandId,
@@ -243,7 +252,8 @@ const server = http.createServer((req, res) => {
         downloads: 0,
         daily: {},
         stored,
-        original
+        original,
+        ...(Object.keys(attrs).length ? { attrs } : {})
       };
       db.files.unshift(entry);
       save();

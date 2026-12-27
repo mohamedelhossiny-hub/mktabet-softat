@@ -1,4 +1,4 @@
-const CACHE = 'sofa-v3';
+const CACHE = 'sofa-v4';
 const SHELL = ['/', '/index.html', '/css/styles.css', '/js/app.js', '/manifest.webmanifest',
   '/fonts/cairo-arabic.woff2', '/fonts/cairo-latin.woff2', '/fonts/amiri-arabic-bold.woff2', '/icons/icon-192.png'];
 self.addEventListener('install', (e) => {

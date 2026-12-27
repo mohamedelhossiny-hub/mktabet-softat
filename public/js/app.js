@@ -1,7 +1,7 @@
 /* مكتبة سوفتات — front end (vanilla JS, no build step) */
 'use strict';
 
-const state = { brands: [], files: [], stats: {}, q: '', token: sessionStorage.getItem('sofa_token') || '' };
+const state = { brands: [], files: [], stats: {}, q: '', f: {}, token: sessionStorage.getItem('sofa_token') || '' };
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = () => document.getElementById('app');
@@ -28,6 +28,25 @@ const shortDate = (s) => {
 const typeAr = (t) => (t === 'channels' ? 'ملف قنوات' : 'سوفت');
 const brandOf = (id) => state.brands.find((b) => b.id === id) || { id, ar: id, en: id };
 const byId = (id) => state.files.find((f) => f.id === id);
+
+function attrGroups() {
+  const map = new Map();
+  state.brands.forEach((b) => (b.attrs || []).forEach((a) => {
+    if (!map.has(a.key)) map.set(a.key, { key: a.key, label: a.label, options: [] });
+    const g = map.get(a.key);
+    (a.options || []).forEach((o) => { if (!g.options.some((x) => x.v === o.v)) g.options.push(o); });
+  }));
+  return [...map.values()];
+}
+
+function attrText(f) {
+  const b = brandOf(f.brand);
+  if (!f.attrs) return '';
+  return (b.attrs || []).map((a) => {
+    const o = (a.options || []).find((x) => x.v === f.attrs[a.key]);
+    return o ? o.label : '';
+  }).filter(Boolean).join(' · ');
+}
 const newest = (arr) => arr.slice().sort((a, b) => b.date.localeCompare(a.date));
 const byTop = (arr) => arr.slice().sort((a, b) => b.downloads - a.downloads);
 
@@ -55,7 +74,7 @@ function fileRow(f, i) {
     <span class="idx">${String(i + 1).padStart(2, '0')}</span>
     <span class="body">
       <span class="rtitle">${esc(f.title)}</span>
-      <span class="meta"><span class="type${f.type === 'channels' ? ' ch' : ''}">${typeAr(f.type)}</span><b>${esc(b.ar)}</b><i class="dot"></i>${esc(f.model)}<i class="dot"></i>${esc(f.sizeLabel)}<i class="dot"></i><span dir="ltr">${shortDate(f.date)}</span></span>
+      <span class="meta"><span class="type${f.type === 'channels' ? ' ch' : ''}">${typeAr(f.type)}</span><b>${esc(b.ar)}</b><i class="dot"></i>${esc(f.model)}${attrText(f) ? '<i class="dot"></i>' + esc(attrText(f)) : ''}<i class="dot"></i>${esc(f.sizeLabel)}<i class="dot"></i><span dir="ltr">${shortDate(f.date)}</span></span>
     </span>
     <span class="dl"><b>${compactParts(f.downloads).num}</b> <i>${compactParts(f.downloads).unit}</i><span>تحميل</span></span>
   </a>`;
@@ -268,24 +287,56 @@ function viewBrands() {
   ${footer()}`;
 }
 
-function viewBrand(id, modelFilter) {
+function viewBrand(id, params) {
+  const p = params || new URLSearchParams();
   const b = brandOf(id);
+  const attrs = Array.isArray(b.attrs) ? b.attrs : [];
   const all = state.files.filter((f) => f.brand === id);
   if (!all.length) return `${backLink('الأقسام', '#/brands')}<div class="sempty"><b>مفيش ملفات للماركة دي</b><span>ارجع للأقسام واختار ماركة تانية</span></div>`;
+  const modelFilter = p.get('model') || '';
+  const sel = {};
+  attrs.forEach((a) => { const v = p.get(a.key); if (v) sel[a.key] = v; });
   const models = [...new Set(all.map((f) => f.model))];
-  const files = modelFilter ? all.filter((f) => f.model === modelFilter) : all;
-  const dl = all.reduce((s, f) => s + f.downloads, 0);
+  const files = all.filter((f) => (!modelFilter || f.model === modelFilter) && Object.keys(sel).every((k) => f.attrs && f.attrs[k] === sel[k]));
+  const dl = all.reduce((sum, f) => sum + f.downloads, 0);
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const qurl = (over) => {
+    const u = new URLSearchParams();
+    const m = has(over, 'model') ? over.model : modelFilter;
+    if (m) u.set('model', m);
+    attrs.forEach((a) => {
+      const v = has(over, a.key) ? over[a.key] : sel[a.key];
+      if (v) u.set(a.key, v);
+    });
+    const qs = u.toString();
+    return '#/brand/' + encodeURIComponent(id) + (qs ? '?' + qs : '');
+  };
+  const activeLabels = attrs.filter((a) => sel[a.key]).map((a) => {
+    const o = (a.options || []).find((x) => x.v === sel[a.key]);
+    return o ? o.label : sel[a.key];
+  });
+  const head = modelFilter || activeLabels.join(' · ') || 'كل الملفات';
+  const attrRows = attrs.map((a) => `<div class="filterline">
+    <span class="flabel">${esc(a.label)}</span>
+    <div class="modelrow">
+      <a class="${!sel[a.key] ? 'on' : ''}" href="${qurl({ [a.key]: '' })}">الكل</a>
+      ${(a.options || []).map((o) => `<a class="${sel[a.key] === o.v ? 'on' : ''}" href="${qurl({ [a.key]: o.v })}">${esc(o.label)}</a>`).join('')}
+    </div>
+  </div>`).join('');
+  const empty = `<div class="sempty"><b>مفيش ملفات بالفلاتر دي</b><span>جرّب تشيل فلتر أو تختار موديل تاني</span></div>
+    <a class="btn ghost" style="display:block;text-align:center" href="#/brand/${encodeURIComponent(id)}">امسح الفلاتر</a>`;
   return `${backLink('الأقسام', '#/brands')}
   <div class="kicker">الماركة</div>
   <h1>${esc(b.ar)}</h1>
   <p class="deck">${esc(b.en)} · ${all.length} ملف · ${models.length} موديل · ${compact(dl)} تحميل</p>
   <div class="modelrow">
-    <a class="${!modelFilter ? 'on' : ''}" href="#/brand/${id}">كل الموديلات</a>
-    ${models.map((m) => `<a class="${modelFilter === m ? 'on' : ''}" href="#/brand/${id}?model=${encodeURIComponent(m)}">${esc(m)}</a>`).join('')}
+    <a class="${!modelFilter ? 'on' : ''}" href="${qurl({ model: '' })}">كل الموديلات</a>
+    ${models.map((m) => `<a class="${modelFilter === m ? 'on' : ''}" href="${qurl({ model: m })}">${esc(m)}</a>`).join('')}
   </div>
+  ${attrRows}
   <section class="sec">
-    <div class="shead"><h2>${modelFilter ? esc(modelFilter) : 'كل الملفات'}</h2><span>${newest(files).length} ملف</span></div>
-    ${rows(newest(files))}
+    <div class="shead"><h2>${esc(head)}</h2><span>${files.length} ملف</span></div>
+    ${files.length ? rows(newest(files)) : empty}
   </section>
   ${adSlot('320 × 100')}
   ${footer()}`;
@@ -330,6 +381,10 @@ function viewFile(id) {
     <div><span>تاريخ الإصدار</span><b class="ar">${esc(dFmt.format(parseDate(f.date)))}</b></div>
     <div><span>حجم الملف</span><b class="ar">${esc(f.sizeLabel)}</b></div>
     <div><span>عدد التحميلات</span><b id="dlcount" dir="ltr">${fmt(f.downloads)}</b></div>
+    ${((b.attrs || []).filter((a) => f.attrs && f.attrs[a.key]).map((a) => {
+      const o = (a.options || []).find((x) => x.v === f.attrs[a.key]);
+      return `<div><span>${esc(a.label)}</span><b class="ar">${esc(o ? o.label : f.attrs[a.key])}</b></div>`;
+    }).join(''))}
   </div>
 
   <section class="blk">
@@ -377,6 +432,13 @@ function viewSearch() {
     <a href="#" data-q="تايجر">تايجر</a>
     <a href="#" data-q="ستارسات">ستارسات</a>
   </div>
+  <div id="achips">${attrGroups().map((g) => `<div class="filterline">
+    <span class="flabel">${esc(g.label)}</span>
+    <div class="modelrow">
+      <a href="#" data-k="${g.key}" data-v="" class="${!state.f[g.key] ? 'on' : ''}">الكل</a>
+      ${g.options.map((o) => `<a href="#" data-k="${g.key}" data-v="${esc(o.v)}" class="${state.f[g.key] === o.v ? 'on' : ''}">${esc(o.label)}</a>`).join('')}
+    </div>
+  </div>`).join('')}</div>
   <div id="sres" class="sres"></div>
   ${footer()}`;
 }
@@ -385,17 +447,33 @@ function runSearch() {
   const box = $('#sres');
   if (!box) return;
   const q = state.q.trim().toLowerCase();
-  if (!q) { box.innerHTML = `<div class="sempty"><b>ابدأ الكتابة</b><span>مثلًا: كيوماكس H4 أو ملف قنوات</span></div>`; return; }
+  const keys = Object.keys(state.f || {}).filter((k) => state.f[k]);
+  if (!q && !keys.length) { box.innerHTML = `<div class="sempty"><b>ابدأ الكتابة</b><span>مثلًا: كيوماكس H4 أو ملف قنوات</span></div>`; return; }
   const res = state.files.filter((f) => {
+    for (const k of keys) { if (!(f.attrs && f.attrs[k] === state.f[k])) return false; }
+    if (!q) return true;
     const b = brandOf(f.brand);
-    return [f.title, f.model, b.ar, b.en, typeAr(f.type), f.version].join(' ').toLowerCase().includes(q);
+    return [f.title, f.model, b.ar, b.en, typeAr(f.type), f.version, attrText(f)].join(' ').toLowerCase().includes(q);
   });
+  const label = q ? esc(state.q) : 'فلاتر';
   box.innerHTML = res.length
-    ? `<div class="shead" style="margin-top:22px"><h2>${res.length} نتيجة</h2><span>${esc(state.q)}</span></div>` + rows(newest(res))
-    : `<div class="sempty"><b>مفيش نتائج لـ "${esc(state.q)}"</b><span>جرّب اسم الماركة بالإنجليزي أو رقم الموديل</span></div>`;
+    ? `<div class="shead" style="margin-top:22px"><h2>${res.length} نتيجة</h2><span>${label}</span></div>` + rows(newest(res))
+    : `<div class="sempty"><b>${q ? 'مفيش نتائج لـ "' + esc(state.q) + '"' : 'مفيش ملفات بالفلاتر دي'}</b><span>جرّب اسم الماركة بالإنجليزي أو رقم الموديل</span></div>`;
 }
 
 /* ------------------------------- admin ---------------------------------- */
+function renderAttrFields() {
+  const box = $('#attrfields');
+  if (!box) return;
+  const b = brandOf($('#brandsel').value);
+  const attrs = Array.isArray(b.attrs) ? b.attrs : [];
+  if (!attrs.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.display = 'grid';
+  box.innerHTML = attrs.map((a) => `<div class="field"><label>${esc(a.label)}</label>
+    <select data-attr="${a.key}">${(a.options || []).map((o) => `<option value="${esc(o.v)}">${esc(o.label)}</option>`).join('')}</select>
+  </div>`).join('');
+}
+
 function viewAdmin() {
   if (!state.token) {
     return `${backLink('الرئيسية', '#/')}
@@ -435,6 +513,7 @@ function viewAdmin() {
         <div class="field"><label>الموديل</label><input id="model" placeholder="مثال: H4" required></div>
         <div class="field"><label>النوع</label><select id="type"><option value="software">سوفت</option><option value="channels">ملف قنوات</option></select></div>
       </div>
+      <div class="grid2" id="attrfields" style="display:none"></div>
       <div class="grid2">
         <div class="field"><label>الإصدار</label><input id="version" placeholder="2.05"></div>
         <div class="field"><label>التاريخ</label><input id="date" type="date" value="${new Date().toISOString().slice(0, 10)}"></div>
@@ -477,7 +556,7 @@ function route() {
   let nav = 'home';
   if (parts.length === 0) { html = viewHome(); }
   else if (parts[0] === 'brands') { html = viewBrands(); nav = 'brands'; }
-  else if (parts[0] === 'brand') { html = viewBrand(parts[1], params.get('model')); nav = 'brands'; }
+  else if (parts[0] === 'brand') { html = viewBrand(parts[1], params); nav = 'brands'; }
   else if (parts[0] === 'file') { html = viewFile(parts[1]); nav = 'file'; }
   else if (parts[0] === 'search') { html = viewSearch(); nav = 'search'; }
   else if (parts[0] === 'admin') { html = viewAdmin(); nav = 'admin'; }
@@ -524,6 +603,12 @@ function afterRender(parts) {
       e.preventDefault();
       state.q = c.dataset.q; q.value = state.q; runSearch();
     }));
+    document.querySelectorAll('#achips a[data-k]').forEach((c) => c.addEventListener('click', (e) => {
+      e.preventDefault();
+      state.f[c.dataset.k] = c.dataset.v;
+      document.querySelectorAll('#achips a[data-k="' + c.dataset.k + '"]').forEach((x) => x.classList.toggle('on', x === c));
+      runSearch();
+    }));
     setTimeout(() => q.focus({ preventScroll: true }), 120);
   }
   const login = $('#loginbtn');
@@ -540,7 +625,8 @@ function afterRender(parts) {
   }
   const sel = $('#brandsel');
   if (sel) {
-    sel.addEventListener('change', () => { $('#newbrand').style.display = sel.value === '__new' ? 'grid' : 'none'; });
+    sel.addEventListener('change', () => { $('#newbrand').style.display = sel.value === '__new' ? 'grid' : 'none'; renderAttrFields(); });
+    renderAttrFields();
     const drop = $('#drop'), file = $('#file');
     file.addEventListener('change', () => {
       if (file.files[0]) { drop.classList.add('has'); drop.textContent = file.files[0].name + ' · ' + (file.files[0].size / 1048576).toFixed(1) + ' ميجا'; }
@@ -599,7 +685,12 @@ function uploadFile(e) {
     type: $('#type').value,
     version: $('#version').value.trim(),
     date: $('#date').value,
-    notes: $('#notes').value.trim()
+    notes: $('#notes').value.trim(),
+    attrs: (() => {
+      const o = {};
+      document.querySelectorAll('#attrfields select[data-attr]').forEach((x) => { if (x.value) o[x.dataset.attr] = x.value; });
+      return o;
+    })()
   };
   const file = $('#file').files[0];
   if (!meta.model) return toast('اكتب اسم الموديل');

@@ -18,7 +18,14 @@ const brands = [
   { id: 'mediastar', ar: 'ميديا ستار', en: 'MediaStar', tagline: 'MS و Forever', color: '#0EA5E9', order: 7 },
   { id: 'redline', ar: 'ريدلاين', en: 'RedLine', tagline: 'أجهزة 1 جيجا', color: '#E11D48', order: 8 },
   { id: 'supergold', ar: 'سوبر جولد', en: 'Super Gold', tagline: 'SG سيريز', color: '#84CC16', order: 9 },
-  { id: 'vision', ar: 'فيجن', en: 'Vision', tagline: 'Pocket و Fun', color: '#8B5CF6', order: 10 }
+  { id: 'vision', ar: 'فيجن', en: 'Vision', tagline: 'Pocket و Fun', color: '#8B5CF6', order: 10 },
+  {
+    id: 'sunplus', ar: 'صن بلص', en: 'Sunplus', tagline: 'رام 4 ورام 8 · واي فاي داخلي وخارجي', color: '#2A3BD8', order: 11,
+    attrs: [
+      { key: 'ram', label: 'الرام', options: [{ v: '4', label: 'رام 4' }, { v: '8', label: 'رام 8' }] },
+      { key: 'wifi', label: 'الواي فاي', options: [{ v: 'internal', label: 'داخلي' }, { v: 'external', label: 'خارجي' }] }
+    ]
+  }
 ];
 
 const SW = 'software';
@@ -74,13 +81,22 @@ const rows = [
   ['supergold', 'SG-610 HD Mini', SW, '1.09', 34, 5120, 1180, 'بيصلح مشكلة الريموت وبيحسن الاستجابة.', false],
 
   ['vision', 'Pocket', SW, '2.31', 20, 5632, 1320, 'سوفت بيصلح مشكلة البحث عن القنوات.', false],
-  ['vision', 'Fun Pro', CH, 'نوفمبر 2026', 33, 288, 940, 'ملف خفيف مرتب للأجهزة الصغيرة.', false]
+  ['vision', 'Fun Pro', CH, 'نوفمبر 2026', 33, 288, 940, 'ملف خفيف مرتب للأجهزة الصغيرة.', false],
+
+  ['sunplus', '1506T', SW, '2.14', 2, 6656, 1420, 'سوفت رام 4 بواي فاي داخلي: بيصلح تقطيع الصوت وبيضيف سيرفر جديد.', false, { ram: '4', wifi: 'internal' }],
+  ['sunplus', '1506T', SW, '2.16', 2, 6784, 1180, 'نسخة رام 4 بواي فاي خارجي (أدابتور USB)، نفس الإصلاحات مع دعم TP-Link.', false, { ram: '4', wifi: 'external' }],
+  ['sunplus', '1506T', SW, '3.02', 4, 9216, 960, 'سوفت رام 8 بواي فاي داخلي: بيحسن سرعة التنقل وبيصلح إعادة التشغيل.', false, { ram: '8', wifi: 'internal' }],
+  ['sunplus', '1506T', SW, '3.04', 4, 9344, 840, 'نسخة رام 8 بواي فاي خارجي، للأجهزة اللي اتشال منها موديول الواي فاي.', false, { ram: '8', wifi: 'external' }],
+  ['sunplus', '1512', SW, '1.58', 7, 7168, 720, 'سوفت رام 4 بواي فاي داخلي لموديل 1512، بيصلح البحث الأعمى.', false, { ram: '4', wifi: 'internal' }],
+  ['sunplus', '1512', SW, '1.61', 7, 7296, 610, 'سوفت رام 8 بواي فاي خارجي لموديل 1512، مع تحسين استقبال الإشارة.', false, { ram: '8', wifi: 'external' }],
+  ['sunplus', '1512', CH, 'ديسمبر 2026', 9, 428, 540, 'ملف قنوات مرتب لموديل 1512 رام 4 بواي فاي داخلي، نايل سات + هوت بيرد.', false, { ram: '4', wifi: 'internal' }],
+  ['sunplus', '2507', CH, 'ديسمبر 2026', 11, 412, 460, 'ملف قنوات لموديل 2507 رام 8 بواي فاي خارجي، مرتب بالعربي بمفضلات جاهزة.', false, { ram: '8', wifi: 'external' }]
 ];
 
 const today = new Date('2026-12-27T10:00:00Z');
 const iso = (d) => d.toISOString().slice(0, 10);
 const files = rows.map((r, i) => {
-  const [brand, model, type, version, daysAgo, sizeKB, downloads, notes, featured] = r;
+  const [brand, model, type, version, daysAgo, sizeKB, downloads, notes, featured, attrs] = r;
   const d = new Date(today.getTime() - daysAgo * 86400000);
   const typeAr = type === 'channels' ? 'ملف قنوات' : 'سوفت';
   const brandObj = brands.find((b) => b.id === brand);
@@ -112,7 +128,8 @@ const files = rows.map((r, i) => {
     daily,
     featured: !!featured,
     stored,
-    original: stored
+    original: stored,
+    ...(attrs ? { attrs } : {})
   };
 });
 

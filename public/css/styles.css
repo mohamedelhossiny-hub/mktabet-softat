@@ -216,3 +216,8 @@ h1 em{font-style:normal;color:var(--accent)}
   .ad-hero__support{font-size:13.5px;max-width:34ch}
   .ad-hero__art svg{transform:scale(1.16)}
 }
+
+/* ---------------------------- attribute filters -------------------------- */
+.filterline{display:flex;align-items:flex-start;gap:10px;border-bottom:1px solid var(--rule)}
+.filterline .flabel{font-family:Cairo,sans-serif;font-size:10.5px;font-weight:700;color:var(--dim);white-space:nowrap;padding-top:14px;min-width:52px}
+.filterline .modelrow{flex:1;border-bottom:0;padding:12px 0 10px}

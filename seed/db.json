@@ -83,6 +83,44 @@
       "tagline": "Pocket و Fun",
       "color": "#8B5CF6",
       "order": 10
+    },
+    {
+      "id": "sunplus",
+      "ar": "صن بلص",
+      "en": "Sunplus",
+      "tagline": "رام 4 ورام 8 · واي فاي داخلي وخارجي",
+      "color": "#2A3BD8",
+      "order": 11,
+      "attrs": [
+        {
+          "key": "ram",
+          "label": "الرام",
+          "options": [
+            {
+              "v": "4",
+              "label": "رام 4"
+            },
+            {
+              "v": "8",
+              "label": "رام 8"
+            }
+          ]
+        },
+        {
+          "key": "wifi",
+          "label": "الواي فاي",
+          "options": [
+            {
+              "v": "internal",
+              "label": "داخلي"
+            },
+            {
+              "v": "external",
+              "label": "خارجي"
+            }
+          ]
+        }
+      ]
     }
   ],
   "files": [
@@ -1045,6 +1083,230 @@
       "featured": false,
       "stored": "vision-fun-pro-channels-40.bin",
       "original": "vision-fun-pro-channels-40.bin"
+    },
+    {
+      "id": "sunplus-1506t-software-41",
+      "brand": "sunplus",
+      "model": "1506T",
+      "type": "software",
+      "title": "سوفت صن بلص 1506T · إصدار 2.14",
+      "version": "2.14",
+      "date": "2026-12-25",
+      "size": 6815744,
+      "notes": "سوفت رام 4 بواي فاي داخلي: بيصلح تقطيع الصوت وبيضيف سيرفر جديد.",
+      "downloads": 1420,
+      "daily": {
+        "2026-12-27": 13,
+        "2026-12-26": 16,
+        "2026-12-25": 19,
+        "2026-12-24": 23,
+        "2026-12-23": 26,
+        "2026-12-22": 29,
+        "2026-12-21": 32
+      },
+      "featured": false,
+      "stored": "sunplus-1506t-software-41.bin",
+      "original": "sunplus-1506t-software-41.bin",
+      "attrs": {
+        "ram": "4",
+        "wifi": "internal"
+      }
+    },
+    {
+      "id": "sunplus-1506t-software-42",
+      "brand": "sunplus",
+      "model": "1506T",
+      "type": "software",
+      "title": "سوفت صن بلص 1506T · إصدار 2.16",
+      "version": "2.16",
+      "date": "2026-12-25",
+      "size": 6946816,
+      "notes": "نسخة رام 4 بواي فاي خارجي (أدابتور USB)، نفس الإصلاحات مع دعم TP-Link.",
+      "downloads": 1180,
+      "daily": {
+        "2026-12-27": 12,
+        "2026-12-26": 15,
+        "2026-12-25": 18,
+        "2026-12-24": 20,
+        "2026-12-23": 23,
+        "2026-12-22": 25,
+        "2026-12-21": 28
+      },
+      "featured": false,
+      "stored": "sunplus-1506t-software-42.bin",
+      "original": "sunplus-1506t-software-42.bin",
+      "attrs": {
+        "ram": "4",
+        "wifi": "external"
+      }
+    },
+    {
+      "id": "sunplus-1506t-software-43",
+      "brand": "sunplus",
+      "model": "1506T",
+      "type": "software",
+      "title": "سوفت صن بلص 1506T · إصدار 3.02",
+      "version": "3.02",
+      "date": "2026-12-23",
+      "size": 9437184,
+      "notes": "سوفت رام 8 بواي فاي داخلي: بيحسن سرعة التنقل وبيصلح إعادة التشغيل.",
+      "downloads": 960,
+      "daily": {
+        "2026-12-27": 11,
+        "2026-12-26": 13,
+        "2026-12-25": 15,
+        "2026-12-24": 17,
+        "2026-12-23": 19,
+        "2026-12-22": 21,
+        "2026-12-21": 24
+      },
+      "featured": false,
+      "stored": "sunplus-1506t-software-43.bin",
+      "original": "sunplus-1506t-software-43.bin",
+      "attrs": {
+        "ram": "8",
+        "wifi": "internal"
+      }
+    },
+    {
+      "id": "sunplus-1506t-software-44",
+      "brand": "sunplus",
+      "model": "1506T",
+      "type": "software",
+      "title": "سوفت صن بلص 1506T · إصدار 3.04",
+      "version": "3.04",
+      "date": "2026-12-23",
+      "size": 9568256,
+      "notes": "نسخة رام 8 بواي فاي خارجي، للأجهزة اللي اتشال منها موديول الواي فاي.",
+      "downloads": 840,
+      "daily": {
+        "2026-12-27": 11,
+        "2026-12-26": 12,
+        "2026-12-25": 14,
+        "2026-12-24": 16,
+        "2026-12-23": 18,
+        "2026-12-22": 20,
+        "2026-12-21": 22
+      },
+      "featured": false,
+      "stored": "sunplus-1506t-software-44.bin",
+      "original": "sunplus-1506t-software-44.bin",
+      "attrs": {
+        "ram": "8",
+        "wifi": "external"
+      }
+    },
+    {
+      "id": "sunplus-1512-software-45",
+      "brand": "sunplus",
+      "model": "1512",
+      "type": "software",
+      "title": "سوفت صن بلص 1512 · إصدار 1.58",
+      "version": "1.58",
+      "date": "2026-12-20",
+      "size": 7340032,
+      "notes": "سوفت رام 4 بواي فاي داخلي لموديل 1512، بيصلح البحث الأعمى.",
+      "downloads": 720,
+      "daily": {
+        "2026-12-27": 10,
+        "2026-12-26": 12,
+        "2026-12-25": 13,
+        "2026-12-24": 15,
+        "2026-12-23": 16,
+        "2026-12-22": 18,
+        "2026-12-21": 7
+      },
+      "featured": false,
+      "stored": "sunplus-1512-software-45.bin",
+      "original": "sunplus-1512-software-45.bin",
+      "attrs": {
+        "ram": "4",
+        "wifi": "internal"
+      }
+    },
+    {
+      "id": "sunplus-1512-software-46",
+      "brand": "sunplus",
+      "model": "1512",
+      "type": "software",
+      "title": "سوفت صن بلص 1512 · إصدار 1.61",
+      "version": "1.61",
+      "date": "2026-12-20",
+      "size": 7471104,
+      "notes": "سوفت رام 8 بواي فاي خارجي لموديل 1512، مع تحسين استقبال الإشارة.",
+      "downloads": 610,
+      "daily": {
+        "2026-12-27": 9,
+        "2026-12-26": 10,
+        "2026-12-25": 12,
+        "2026-12-24": 13,
+        "2026-12-23": 14,
+        "2026-12-22": 6,
+        "2026-12-21": 7
+      },
+      "featured": false,
+      "stored": "sunplus-1512-software-46.bin",
+      "original": "sunplus-1512-software-46.bin",
+      "attrs": {
+        "ram": "8",
+        "wifi": "external"
+      }
+    },
+    {
+      "id": "sunplus-1512-channels-47",
+      "brand": "sunplus",
+      "model": "1512",
+      "type": "channels",
+      "title": "ملف قنوات صن بلص 1512",
+      "version": "ديسمبر 2026",
+      "date": "2026-12-18",
+      "size": 438272,
+      "notes": "ملف قنوات مرتب لموديل 1512 رام 4 بواي فاي داخلي، نايل سات + هوت بيرد.",
+      "downloads": 540,
+      "daily": {
+        "2026-12-27": 9,
+        "2026-12-26": 10,
+        "2026-12-25": 11,
+        "2026-12-24": 12,
+        "2026-12-23": 13,
+        "2026-12-22": 6,
+        "2026-12-21": 7
+      },
+      "featured": false,
+      "stored": "sunplus-1512-channels-47.bin",
+      "original": "sunplus-1512-channels-47.bin",
+      "attrs": {
+        "ram": "4",
+        "wifi": "internal"
+      }
+    },
+    {
+      "id": "sunplus-2507-channels-48",
+      "brand": "sunplus",
+      "model": "2507",
+      "type": "channels",
+      "title": "ملف قنوات صن بلص 2507",
+      "version": "ديسمبر 2026",
+      "date": "2026-12-16",
+      "size": 421888,
+      "notes": "ملف قنوات لموديل 2507 رام 8 بواي فاي خارجي، مرتب بالعربي بمفضلات جاهزة.",
+      "downloads": 460,
+      "daily": {
+        "2026-12-27": 8,
+        "2026-12-26": 9,
+        "2026-12-25": 10,
+        "2026-12-24": 11,
+        "2026-12-23": 4,
+        "2026-12-22": 6,
+        "2026-12-21": 7
+      },
+      "featured": false,
+      "stored": "sunplus-2507-channels-48.bin",
+      "original": "sunplus-2507-channels-48.bin",
+      "attrs": {
+        "ram": "8",
+        "wifi": "external"
+      }
     }
   ]
 }

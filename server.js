@@ -266,8 +266,8 @@ const server = http.createServer((req, res) => {
           order: 99
         });
       }
-      const type = meta.type === 'channels' ? 'channels' : 'software';
-      const typeAr = type === 'channels' ? 'ملف قنوات' : 'سوفت';
+      const type = meta.type === 'channels' ? 'channels' : meta.type === 'tools' ? 'tools' : 'software';
+      const typeAr = type === 'channels' ? 'ملف قنوات' : type === 'tools' ? 'برامج' : 'سوفت';
       const brandObj = brandById(brandId);
       const id = slugify(`${brandId}-${meta.model}-${type}-${stamp}`);
       const attrs = {};
@@ -317,7 +317,7 @@ const server = http.createServer((req, res) => {
       for (const k of ['title', 'version', 'date', 'notes', 'model']) {
         if (typeof p[k] === 'string') f[k] = p[k].trim();
       }
-      if (p.type === 'software' || p.type === 'channels') f.type = p.type;
+      if (p.type === 'software' || p.type === 'channels' || p.type === 'tools') f.type = p.type;
       if (p.attrs && typeof p.attrs === 'object') {
         const a = {};
         for (const k of ['ram', 'wifi']) {

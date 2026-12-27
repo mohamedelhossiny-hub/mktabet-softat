@@ -25,7 +25,7 @@ const shortDate = (s) => {
   const d = parseDate(s);
   return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0');
 };
-const typeAr = (t) => (t === 'channels' ? 'ملف قنوات' : 'سوفت');
+const typeAr = (t) => (t === 'channels' ? 'ملف قنوات' : t === 'tools' ? 'برامج' : 'سوفت');
 const brandOf = (id) => (state.allBrands || state.brands).find((b) => b.id === id) || state.brands.find((b) => b.id === id) || { id, ar: id, en: id };
 const byId = (id) => state.files.find((f) => f.id === id);
 
@@ -76,7 +76,7 @@ function fileRow(f, i) {
     <span class="idx">${String(i + 1).padStart(2, '0')}</span>
     <span class="body">
       <span class="rtitle">${esc(f.title)}</span>
-      <span class="meta"><span class="type${f.type === 'channels' ? ' ch' : ''}">${typeAr(f.type)}</span><b>${esc(b.ar)}</b><i class="dot"></i>${esc(f.model)}${attrText(f) ? '<i class="dot"></i>' + esc(attrText(f)) : ''}<i class="dot"></i>${esc(f.sizeLabel)}<i class="dot"></i><span dir="ltr">${shortDate(f.date)}</span></span>
+      <span class="meta"><span class="type${f.type === 'channels' ? ' ch' : f.type === 'tools' ? ' tl' : ''}">${typeAr(f.type)}</span><b>${esc(b.ar)}</b><i class="dot"></i>${esc(f.model)}${attrText(f) ? '<i class="dot"></i>' + esc(attrText(f)) : ''}<i class="dot"></i>${esc(f.sizeLabel)}<i class="dot"></i><span dir="ltr">${shortDate(f.date)}</span></span>
     </span>
     <span class="dl"><b>${compactParts(f.downloads).num}</b> <i>${compactParts(f.downloads).unit}</i><span>تحميل</span></span>
   </a>`;
@@ -385,9 +385,10 @@ function viewList(kind) {
   let sub = '';
   if (kind === 'top') { files = byTop(files).slice(0, 20); title = 'الأكثر تحميلًا'; sub = 'أعلى 20 ملف في عدد التحميلات'; }
   else if (kind === 'channels') { files = newest(files.filter((f) => f.type === 'channels')); title = 'ملفات القنوات'; sub = 'كل ملفات القنوات مرتبة بالأحدث'; }
+  else if (kind === 'tools') { files = newest(files.filter((f) => f.type === 'tools')); title = 'برامج وأدوات'; sub = 'أدوات ولودرات بتشتغل على الكمبيوتر مش على الرسيفر'; }
   else { files = newest(files); sub = 'كل الملفات مرتبة بتاريخ الإصدار'; }
   return `${backLink('الرئيسية', '#/')}
-  <div class="kicker">${kind === 'channels' ? 'ملفات قنوات' : kind === 'top' ? 'الترتيب' : 'الأرشيف'}</div>
+  <div class="kicker">${kind === 'channels' ? 'ملفات قنوات' : kind === 'tools' ? 'برامج' : kind === 'top' ? 'الترتيب' : 'الأرشيف'}</div>
   <h1>${title}</h1>
   <p class="deck">${sub} · ${files.length} ملف</p>
   <section class="sec">
@@ -412,6 +413,7 @@ function viewFile(id) {
   <h1 class="ftitle">${esc(f.title.split('·')[0].trim())}</h1>
   ${f.title.includes('·') ? '<div class="vsub">' + esc(f.title.split('·').slice(1).join('·').trim()) + '</div>' : ''}
   <div class="path"><a href="#/brand/${f.brand}">${esc(b.ar)}</a><span class="sep">·</span><a href="#/brand/${f.brand}?model=${encodeURIComponent(f.model)}">${esc(f.model)}</a></div>
+  ${f.type === 'tools' ? '<div class="toolwarn">أداة بتشتغل على الكمبيوتر (ويندوز)، مش بتتحط على الرسيفر.</div>' : ''}
 
   <div class="metagrid">
     <div><span>الإصدار</span><b dir="ltr">${esc(f.version || '—')}</b></div>
@@ -549,7 +551,7 @@ function viewAdmin() {
       </div>
       <div class="grid2">
         <div class="field"><label>الموديل</label><input id="model" placeholder="مثال: H4" required></div>
-        <div class="field"><label>النوع</label><select id="type"><option value="software">سوفت</option><option value="channels">ملف قنوات</option></select></div>
+        <div class="field"><label>النوع</label><select id="type"><option value="software">سوفت</option><option value="channels">ملف قنوات</option><option value="tools">برامج (أدوات ولودرات)</option></select></div>
       </div>
       <div class="grid2" id="attrfields" style="display:none"></div>
       <div class="grid2">
@@ -568,7 +570,7 @@ function viewAdmin() {
   <section class="blk">
     <h3>أحدث الملفات</h3>
     ${recent.map((f) => `<div class="adminrow">
-      <span class="tagon">${f.type === 'channels' ? 'قنوات' : 'سوفت'}</span>
+      <span class="tagon">${f.type === 'channels' ? 'قنوات' : f.type === 'tools' ? 'برامج' : 'سوفت'}</span>
       <span class="t"><b>${esc(f.title)}</b><span>${esc(f.model)} · ${esc(f.sizeLabel)} · ${fmt(f.downloads)} تحميل</span></span>
       <button class="btn-mini danger" data-del="${f.id}" aria-label="حذف"><svg style="width:14px;height:14px"><use href="#i-trash"/></svg></button>
     </div>`).join('')}
@@ -601,6 +603,7 @@ function route() {
   else if (parts[0] === 'new') { html = viewList('new'); }
   else if (parts[0] === 'top') { html = viewList('top'); }
   else if (parts[0] === 'type' && parts[1] === 'channels') { html = viewList('channels'); }
+  else if (parts[0] === 'type' && parts[1] === 'tools') { html = viewList('tools'); }
   else { html = viewHome(); }
   app().innerHTML = html;
   document.title = titleFor(parts);
@@ -699,7 +702,7 @@ async function startDownload(id, btn) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = (f.brand + '-' + f.model + '-' + (f.type === 'channels' ? 'channels' : 'software') + '.bin').replace(/\s+/g, '-');
+    a.download = (f.brand + '-' + f.model + '-' + (f.type === 'channels' ? 'channels' : f.type === 'tools' ? 'tool' : 'software') + '.bin').replace(/\s+/g, '-');
     document.body.appendChild(a);
     a.click();
     a.remove();

@@ -527,7 +527,7 @@ function viewAdmin() {
       </div>
       <div class="field"><label>ملاحظات الإصدار</label><textarea id="notes" placeholder="إيه الجديد في السوفت أو الملف؟"></textarea></div>
       <div class="field"><label>الملف</label>
-        <label class="file-drop" id="drop" for="file">اضغط لاختيار الملف (BIN أو ZIP أو RAR)<input id="file" type="file" hidden></label>
+        <label class="file-drop" id="drop" for="file"><span id="droptxt">اضغط لاختيار الملف (BIN أو ZIP أو RAR)</span><input id="file" type="file" hidden></label>
       </div>
       <div class="prog" id="prog"><i></i></div>
       <button class="btn" type="submit" id="upbtn"><svg><use href="#i-upload"/></svg> نشر الملف</button>
@@ -640,7 +640,7 @@ function afterRender(parts) {
     renderAttrFields();
     const drop = $('#drop'), file = $('#file');
     file.addEventListener('change', () => {
-      if (file.files[0]) { drop.classList.add('has'); drop.textContent = file.files[0].name + ' · ' + (file.files[0].size / 1048576).toFixed(1) + ' ميجا'; }
+      if (file.files[0]) { drop.classList.add('has'); const txt = $('#droptxt'); if (txt) txt.textContent = file.files[0].name + ' · ' + (file.files[0].size / 1048576).toFixed(1) + ' ميجا'; }
     });
     $('#upform').addEventListener('submit', uploadFile);
     document.querySelectorAll('[data-del]').forEach((btn) => btn.addEventListener('click', async () => {

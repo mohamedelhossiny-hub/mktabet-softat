@@ -1,0 +1,12 @@
+{
+  "name": "maktabet-sofatat",
+  "version": "0.1.0",
+  "private": true,
+  "description": "مكتبة سوفتات: موقع تحميل سوفتات وملفات قنوات الرسيفرات",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node seed.mjs"
+  },
+  "engines": { "node": ">=18" }
+}

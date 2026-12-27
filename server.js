@@ -1,0 +1,309 @@
+'use strict';
+/*
+  مكتبة سوفتات — prototype server
+  Zero dependencies: Node 18+ only.
+  Serves the PWA shell, the catalog API, download counting, and the admin upload path.
+*/
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const ROOT = __dirname;
+const PUBLIC = path.join(ROOT, 'public');
+const DATA = path.join(ROOT, 'data');
+const UPLOADS = path.join(DATA, 'uploads');
+const DB_FILE = path.join(DATA, 'db.json');
+
+const PORT = Number(process.env.PORT || 8080);
+const HOST = process.env.HOST || '0.0.0.0';
+// Prototype gate. On a real deploy this must be replaced by real accounts.
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'sofa2026';
+const MAX_UPLOAD = 200 * 1024 * 1024;
+
+fs.mkdirSync(UPLOADS, { recursive: true });
+
+/* ------------------------------- data layer ------------------------------- */
+
+function readDB() {
+  return JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+}
+function writeDB(db) {
+  const tmp = DB_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
+  fs.renameSync(tmp, DB_FILE);
+}
+let db = readDB();
+function save() { writeDB(db); }
+
+/* ------------------------------- helpers --------------------------------- */
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+  '.bin': 'application/octet-stream',
+  '.zip': 'application/zip',
+  '.rar': 'application/vnd.rar'
+};
+
+function sendJSON(res, code, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(code, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'Content-Length': Buffer.byteLength(body)
+  });
+  res.end(body);
+}
+
+function formatSize(bytes) {
+  if (!bytes && bytes !== 0) return '';
+  if (bytes < 1024) return bytes + ' بايت';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' كيلو';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' ميجا';
+}
+
+function slugify(s) {
+  return String(s || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\u0600-\u06FF]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+}
+
+function brandById(id) {
+  return db.brands.find((b) => b.id === id);
+}
+
+function publicFile(f) {
+  const brand = brandById(f.brand) || { ar: f.brand, en: f.brand };
+  return {
+    id: f.id,
+    brand: f.brand,
+    brandAr: brand.ar,
+    brandEn: brand.en,
+    model: f.model,
+    type: f.type,
+    title: f.title,
+    version: f.version || '',
+    date: f.date,
+    size: f.size,
+    sizeLabel: formatSize(f.size),
+    notes: f.notes || '',
+    downloads: f.downloads || 0,
+    daily: f.daily || {},
+    featured: !!f.featured
+  };
+}
+
+function catalog() {
+  const files = db.files.map(publicFile);
+  const brands = db.brands
+    .slice()
+    .sort((a, b) => (a.order || 0) - (b.order || 0))
+    .map((b) => {
+      const mine = files.filter((f) => f.brand === b.id);
+      return {
+        id: b.id,
+        ar: b.ar,
+        en: b.en,
+        tagline: b.tagline || '',
+        color: b.color || '#00D3A7',
+        count: mine.length,
+        models: [...new Set(mine.map((f) => f.model))],
+        downloads: mine.reduce((s, f) => s + f.downloads, 0)
+      };
+    });
+  const stats = {
+    files: files.length,
+    brands: brands.length,
+    models: new Set(files.map((f) => f.brand + '/' + f.model)).size,
+    downloads: files.reduce((s, f) => s + f.downloads, 0)
+  };
+  return { brands, files, stats, site: db.site || {} };
+}
+
+function authOK(req) {
+  const token = req.headers['x-admin-token'] || '';
+  return token && token === ADMIN_PASSWORD;
+}
+
+/* ------------------------------- static ---------------------------------- */
+
+function serveStatic(req, res, pathname) {
+  let rel = decodeURIComponent(pathname);
+  if (rel === '/' || rel === '') rel = '/index.html';
+  const filePath = path.join(PUBLIC, path.normalize(rel).replace(/^(\.\.[/\\])+/, ''));
+  if (!filePath.startsWith(PUBLIC)) { res.writeHead(403); return res.end('forbidden'); }
+  fs.stat(filePath, (err, st) => {
+    if (err || !st.isFile()) {
+      // SPA fallback
+      const index = path.join(PUBLIC, 'index.html');
+      fs.readFile(index, (e2, buf) => {
+        if (e2) { res.writeHead(404); return res.end('not found'); }
+        res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });
+        res.end(buf);
+      });
+      return;
+    }
+    const ext = path.extname(filePath).toLowerCase();
+    const type = MIME[ext] || 'application/octet-stream';
+    const cache = /\.(woff2|png|svg|jpg)$/.test(ext) ? 'public, max-age=604800' : 'no-cache';
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': cache, 'Content-Length': st.size });
+    fs.createReadStream(filePath).pipe(res);
+  });
+}
+
+/* ------------------------------- server ---------------------------------- */
+
+const server = http.createServer((req, res) => {
+  const parsed = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
+  const pathname = parsed.pathname;
+  const method = req.method;
+
+  // ---- API -------------------------------------------------------------
+  if (pathname === '/api/health') return sendJSON(res, 200, { ok: true });
+
+  if (pathname === '/api/catalog' && method === 'GET') return sendJSON(res, 200, catalog());
+
+  if (pathname === '/api/admin/login' && method === 'POST') {
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 4096) req.destroy(); });
+    req.on('end', () => {
+      let pass = '';
+      try { pass = JSON.parse(body || '{}').password || ''; } catch (_) {}
+      if (pass === ADMIN_PASSWORD) return sendJSON(res, 200, { ok: true, token: ADMIN_PASSWORD });
+      return sendJSON(res, 401, { ok: false, error: 'كلمة السر غير صحيحة' });
+    });
+    return;
+  }
+
+  if (pathname === '/api/admin/upload' && method === 'POST') {
+    if (!authOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
+    let meta;
+    try {
+      const raw = req.headers['x-meta'] || '{}';
+      // header carries base64(UTF-8 JSON) so Arabic text survives; fall back to plain JSON
+      let text = raw.trim().startsWith('{') ? raw : Buffer.from(raw, 'base64').toString('utf8');
+      meta = JSON.parse(text);
+    } catch (_) { meta = null; }
+    if (!meta || !meta.model || !meta.type) {
+      return sendJSON(res, 400, { ok: false, error: 'بيانات الملف ناقصة (الموديل والنوع مطلوبين)' });
+    }
+    let original = String(req.headers['x-filename'] || 'file.bin');
+    try { original = decodeURIComponent(original); } catch (_) {}
+    original = path.basename(original);
+    const safe = original.replace(/[^\w.\-\u0600-\u06FF]+/g, '_').slice(-80);
+    const stamp = Date.now();
+    const stored = `${stamp}-${safe}`;
+    const target = path.join(UPLOADS, stored);
+    const out = fs.createWriteStream(target);
+    let size = 0;
+    req.on('data', (c) => { size += c.length; if (size > MAX_UPLOAD) req.destroy(); });
+    req.pipe(out);
+    out.on('finish', () => {
+      db = readDB();
+      // brand: existing id, or create one from a new Arabic/English name
+      let brandId = (meta.brand || '').trim();
+      if (!brandId) brandId = slugify(meta.brandEn || meta.brandAr || 'other') || 'other';
+      if (!brandById(brandId)) {
+        db.brands.push({
+          id: brandId,
+          ar: (meta.brandAr || meta.brand || brandId).trim(),
+          en: (meta.brandEn || brandId).trim(),
+          tagline: '',
+          color: '#00D3A7',
+          order: 99
+        });
+      }
+      const type = meta.type === 'channels' ? 'channels' : 'software';
+      const typeAr = type === 'channels' ? 'ملف قنوات' : 'سوفت';
+      const brandObj = brandById(brandId);
+      const id = slugify(`${brandId}-${meta.model}-${type}-${stamp}`);
+      const entry = {
+        id,
+        brand: brandId,
+        model: String(meta.model).trim(),
+        type,
+        title: (meta.title || '').trim() || `${typeAr} ${brandObj.ar} ${meta.model}`,
+        version: (meta.version || '').trim(),
+        date: (meta.date || new Date().toISOString().slice(0, 10)).slice(0, 10),
+        size,
+        notes: (meta.notes || '').trim(),
+        downloads: 0,
+        daily: {},
+        stored,
+        original
+      };
+      db.files.unshift(entry);
+      save();
+      sendJSON(res, 200, { ok: true, file: publicFile(entry) });
+    });
+    out.on('error', (e) => sendJSON(res, 500, { ok: false, error: String(e.message) }));
+    return;
+  }
+
+  if (pathname === '/api/admin/delete' && method === 'POST') {
+    if (!authOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      let id = '';
+      try { id = JSON.parse(body || '{}').id; } catch (_) {}
+      db = readDB();
+      const idx = db.files.findIndex((f) => f.id === id);
+      if (idx === -1) return sendJSON(res, 404, { ok: false, error: 'الملف غير موجود' });
+      const [removed] = db.files.splice(idx, 1);
+      save();
+      if (removed.stored) fs.unlink(path.join(UPLOADS, removed.stored), () => {});
+      sendJSON(res, 200, { ok: true });
+    });
+    return;
+  }
+
+  if (pathname.startsWith('/download/') && method === 'GET') {
+    let id = pathname.slice('/download/'.length);
+    try { id = decodeURIComponent(id); } catch (_) {}
+    db = readDB();
+    const f = db.files.find((x) => x.id === id);
+    if (!f) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('الملف غير موجود'); }
+    f.downloads = (f.downloads || 0) + 1;
+    const day = new Date().toISOString().slice(0, 10);
+    f.daily = f.daily || {};
+    f.daily[day] = (f.daily[day] || 0) + 1;
+    save();
+    const src = path.join(UPLOADS, f.stored || '');
+    const dlName = encodeURIComponent(`${f.brand}-${f.model}-${f.type === 'channels' ? 'channels' : 'software'}.${path.extname(f.stored || '') || 'bin'}`);
+    if (!f.stored || !fs.existsSync(src)) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('ملف التنزيل غير متاح');
+    }
+    const st = fs.statSync(src);
+    res.writeHead(200, {
+      'Content-Type': 'application/octet-stream',
+      'Content-Length': st.size,
+      'Content-Disposition': `attachment; filename*=UTF-8''${dlName}`,
+      'Cache-Control': 'no-store'
+    });
+    fs.createReadStream(src).pipe(res);
+    return;
+  }
+
+  if (pathname.startsWith('/api/')) return sendJSON(res, 404, { ok: false, error: 'not found' });
+
+  // ---- static / SPA ----------------------------------------------------
+  serveStatic(req, res, pathname);
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`مكتبة سوفتات — http://localhost:${PORT}`);
+});

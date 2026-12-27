@@ -20,6 +20,9 @@ const compactParts = (n) => {
   return { num: String(n), unit: '' };
 };
 const dFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
+// Hijri (Umm al-Qura) computed by the browser every day, never hardcoded
+const hFmt = (() => { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (_) { return null; } })();
+const hijri = (d) => (hFmt ? hFmt.format(d) : '');
 const parseDate = (s) => new Date(s + 'T12:00:00Z');
 const shortDate = (s) => {
   const d = parseDate(s);
@@ -418,7 +421,7 @@ function viewFile(id) {
 
   <div class="metagrid">
     <div><span>الإصدار</span><b dir="ltr">${esc(f.version || '—')}</b></div>
-    <div><span>تاريخ الإصدار</span><b class="ar">${esc(dFmt.format(parseDate(f.date)))}</b></div>
+    <div><span>تاريخ الإصدار</span><b class="ar">${esc(dFmt.format(parseDate(f.date)))}</b>${hijri(parseDate(f.date)) ? `<em class="hijri ar">${esc(hijri(parseDate(f.date)))}</em>` : ''}</div>
     <div><span>حجم الملف</span><b class="ar">${esc(f.sizeLabel)}</b></div>
     <div><span>عدد التحميلات</span><b id="dlcount" dir="ltr">${fmt(f.downloads)}</b></div>
     ${((b.attrs || []).filter((a) => f.attrs && f.attrs[a.key]).map((a) => {
@@ -773,7 +776,12 @@ function uploadFile(e) {
 /* ------------------------------- boot ----------------------------------- */
 (async function boot() {
   const md = $('#mastdate');
-  if (md) md.textContent = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+  if (md) {
+    const now = new Date();
+    const g = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
+    const h = hijri(now);
+    md.innerHTML = `<span>${g}</span>${h ? `<span class="hijri">${h}</span>` : ''}`;
+  }
   try {
     await loadCatalog();
   } catch (e) {

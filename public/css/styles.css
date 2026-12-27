@@ -62,6 +62,9 @@ h1 em{font-style:normal;color:var(--accent)}
 
 /* ---------------------------------- ad ---------------------------------- */
 .ad{margin:22px 0;border:1px solid var(--rule);background:var(--paper2);overflow:hidden;border-radius:12px}
+.hijri{margin-inline-start:8px;color:var(--dim);font-size:.92em;font-style:normal}
+#mastdate .hijri{margin-inline-start:6px}
+@media (max-width:520px){#mastdate .hijri{display:none}}
 .hostnote{margin:10px 0 0;font-family:Cairo,sans-serif;font-size:11px;color:var(--dim)}
 .toolwarn{margin:14px 0 0;padding:10px 12px;border:1px solid #F0C36D;background:#FFF7E6;color:#7A5B00;font-family:Cairo,sans-serif;font-size:12px;line-height:1.7;border-radius:10px}
 .ad__label{display:block;font-family:Cairo,sans-serif;font-size:9px;font-weight:700;letter-spacing:.06em;color:var(--dim);padding:6px 10px 5px;text-align:right;line-height:1}

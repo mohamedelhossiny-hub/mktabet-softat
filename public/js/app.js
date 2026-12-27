@@ -271,7 +271,6 @@ function viewAdmin() {
       <h3>تسجيل الدخول</h3>
       <div class="field"><label for="pass">كلمة السر</label><input id="pass" type="password" placeholder="••••••••" autocomplete="current-password"></div>
       <button class="btn ink" id="loginbtn">دخول</button>
-      <div class="note">كلمة السر الافتراضية في النسخة التجريبية: sofa2026. غيّرها من متغير ADMIN_PASSWORD على السيرفر.</div>
     </section>`;
   }
   const recent = newest(state.files).slice(0, 10);

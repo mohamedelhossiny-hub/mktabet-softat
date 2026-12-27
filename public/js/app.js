@@ -88,7 +88,36 @@ function brandRow(b) {
   return `<a class="brow" href="#/brand/${b.id}"><b>${esc(b.ar)}</b><i>${esc(b.en)}</i><span>${b.count}</span></a>`;
 }
 
-const adSlot = (size) => `<div class="ad"><b>إعلان · مساحة إعلانية</b><span class="sz">${size}</span></div>`;
+/* ---------------- إعلانات: نقطة التبديل الوحيدة ---------------- */
+const AD = {
+  mode: 'house', // 'house' = كرييتيف المكتبة | 'network' = شبكة إعلانية (أدسترّا)
+  house: { href: '#/new', img: '/img/ad-d1-wide.png', alt: 'مكتبة سوفتات' },
+  // لما تتوافق أدسترّا: بدّل mode لـ 'network' وحط سكربت الوحدة هنا (نفس المقاس، بدون تعديل تصميم)
+  network: { script: '' }
+};
+const adSlot = (size) => {
+  const net = AD.mode === 'network' && AD.network.script;
+  return `<aside class="ad" data-ad="${size}" aria-label="مساحة إعلانية">
+    <b class="ad__label">إعلان</b>
+    ${net
+      ? `<div class="ad__slot ad__slot--net" data-net-slot="${size}"></div>`
+      : `<a class="ad__slot" href="${AD.house.href}"><img src="${AD.house.img}" alt="${AD.house.alt}" width="1600" height="600" loading="lazy" decoding="async"></a>`}
+  </aside>`;
+};
+function mountAds() {
+  if (AD.mode !== 'network' || !AD.network.script) return;
+  document.querySelectorAll('[data-net-slot]').forEach((el) => {
+    if (el.dataset.done) return;
+    el.dataset.done = '1';
+    el.innerHTML = AD.network.script;
+    el.querySelectorAll('script').forEach((old) => {
+      const s = document.createElement('script');
+      for (const a of old.attributes) s.setAttribute(a.name, a.value);
+      s.text = old.textContent;
+      old.replaceWith(s);
+    });
+  });
+}
 
 function footer() {
   return `<footer class="foot">
@@ -577,6 +606,7 @@ function route() {
   document.title = titleFor(parts);
   setNav(nav);
   afterRender(parts);
+  mountAds();
 }
 
 function titleFor(parts) {

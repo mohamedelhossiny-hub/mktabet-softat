@@ -21,15 +21,18 @@ const seed = JSON.parse(fs.readFileSync(SEED, 'utf8'));
 db.brands = db.brands || [];
 db.files = db.files || [];
 
-const brandIds = new Set(db.brands.map((b) => b.id));
+// Brands are configuration, not user data: take the build's version so
+// filters/attributes stay current. Files keep their stored records.
+const seedBrands = seed.brands || [];
+const seedIds = new Set(seedBrands.map((b) => b.id));
+const byId = new Map(db.brands.map((b) => [b.id, b]));
 let newBrands = 0;
-for (const b of seed.brands || []) {
-  if (!brandIds.has(b.id)) {
-    db.brands.push(b);
-    brandIds.add(b.id);
-    newBrands += 1;
-  }
+for (const b of seedBrands) {
+  if (!byId.has(b.id)) newBrands += 1;
+  byId.set(b.id, b);
 }
+const kept = db.brands.filter((b) => !seedIds.has(b.id));
+db.brands = seedBrands.concat(kept);
 
 const fileIds = new Set(db.files.map((f) => f.id));
 let newFiles = 0;

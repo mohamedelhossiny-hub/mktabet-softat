@@ -98,7 +98,7 @@ h1 em{font-style:normal;color:var(--accent)}
 .brow span{font-family:var(--mono);font-size:11px;color:var(--accent);flex:none}
 
 /* --------------------------------- chips -------------------------------- */
-.modelrow{display:flex;gap:14px;overflow:auto;padding:12px 0 10px;border-bottom:1px solid var(--rule);scrollbar-width:none}
+.modelrow{display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;padding:12px 0 10px;border-bottom:1px solid var(--rule);scrollbar-width:none;scroll-padding-inline:22px;}
 .modelrow::-webkit-scrollbar{display:none}
 .modelrow a{font-size:12px;font-weight:600;color:var(--dim);white-space:nowrap}
 .modelrow a.on{color:var(--ink);font-weight:800;border-bottom:2px solid var(--accent);padding-bottom:2px}

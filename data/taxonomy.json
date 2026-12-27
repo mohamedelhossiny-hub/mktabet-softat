@@ -1,0 +1,388 @@
+[
+  {
+    "id": "echolink",
+    "ar": "إيكولينك",
+    "en": "Echolink",
+    "tagline": "الأكثر انتشارًا في مصر",
+    "color": "#00D3A7",
+    "order": 1,
+    "models": [
+      "CLASICO 7",
+      "CLASICO 3",
+      "CLASICO 2",
+      "ATOMO 7",
+      "ATOMO 5",
+      "PRIME",
+      "FEMTO PRO 7",
+      "FEMTO PRO 6",
+      "FEMTO PRO 5",
+      "FEMTO PRO 3",
+      "FEMTO PRO 2",
+      "FEMTO LITE 2",
+      "FEMTO LITE",
+      "NIRVANA 3",
+      "NIRVANA 2",
+      "NIRVANA",
+      "IQ",
+      "GENIUS PRO",
+      "GENIUS PRO MINI",
+      "GENIUS PRO LITE",
+      "TORNADO V9 UHD"
+    ]
+  },
+  {
+    "id": "qmax",
+    "ar": "كيوماكس",
+    "en": "Qmax",
+    "tagline": "999 و H والموديلات الجديدة",
+    "color": "#3B82F6",
+    "order": 2,
+    "models": [
+      "MST-999 H9 MINI XR",
+      "MST-999 H10 MINI XR",
+      "MST-999 H8 MINI XR",
+      "H10 NEW",
+      "H8",
+      "H7",
+      "H3 NEW",
+      "H2 XR",
+      "H2 LITE",
+      "MST-999 H2 PLUS",
+      "MST-999 H2 MINI",
+      "MST-999 H1 MINI",
+      "MST-999 H3 MINI",
+      "MST-999 H8 HD",
+      "MST-999 1506TV"
+    ]
+  },
+  {
+    "id": "starsat",
+    "ar": "ستارسات",
+    "en": "StarSat",
+    "tagline": "SR و T والموديلات الجديدة",
+    "color": "#F59E0B",
+    "order": 3,
+    "models": [
+      "T60HD",
+      "T15 EXTREME",
+      "SR-T70HD",
+      "SR-T30 PRO",
+      "SR-T30 HD",
+      "SR-PS65",
+      "SR-PS57",
+      "SR-PS56",
+      "SR-PS55",
+      "SR-PS5",
+      "SR-8080HD",
+      "SR-800HD",
+      "SR-7080HD",
+      "SR-7060",
+      "SR-700HD",
+      "SR-600HD",
+      "SR-4050HD EXTREME",
+      "SR-30000HD",
+      "SR-260H4K",
+      "SR-240H4K",
+      "SR-220H4K",
+      "SR-200HD EXTREME"
+    ]
+  },
+  {
+    "id": "tiger",
+    "ar": "تايجر",
+    "en": "Tiger",
+    "tagline": "T8 و T800 و ONE MILLION",
+    "color": "#EF4444",
+    "order": 4,
+    "models": [
+      "T800 HYPER",
+      "T8 MINI ULTRA V2",
+      "T8 MINI ULTRA HD",
+      "T8 HIGH CLASS V3",
+      "T8 HIGH CLASS V2 HD",
+      "T8 HIGH CLASS HD",
+      "T8 HD ULTRA",
+      "T650 OSCAR",
+      "ONE MILLION V6 5G",
+      "ONE MILLION V4",
+      "ONE MILLION V3",
+      "ONE MILLION V2",
+      "ONE MILLION EYES",
+      "T22 VIP",
+      "T16 VIP PRO MAX",
+      "T22 FOREVER",
+      "T66 FOREVER",
+      "T99 FOREVER",
+      "T800 FOREVER V2",
+      "T800 FOREVER"
+    ]
+  },
+  {
+    "id": "starnet",
+    "ar": "ستار نت",
+    "en": "StarNet",
+    "tagline": "LINUX 4K و FORCE",
+    "color": "#A855F7",
+    "order": 5,
+    "models": [
+      "LINUX 4K",
+      "EDGE PRO",
+      "5000 TWIN AI",
+      "SNAP",
+      "FABRICA",
+      "FLEX",
+      "TANGO",
+      "ULTRA",
+      "BIGO",
+      "3000 TWIN PRO",
+      "9000 BLACK",
+      "9000 WHITE",
+      "SEGA T2",
+      "FORCE 5G",
+      "8000 PLUS"
+    ]
+  },
+  {
+    "id": "spider",
+    "ar": "سبايدر",
+    "en": "Spider",
+    "tagline": "V و T888",
+    "color": "#F97316",
+    "order": 6,
+    "models": [
+      "FOREVER 60 4K",
+      "X900 BLACK",
+      "V990",
+      "V900 PLUS GOLD ULTIMATE",
+      "V900 GOLD ULTIMATE",
+      "V800 PLUS ULTIMATE",
+      "V800 ULTIMATE",
+      "V770 PRO 5G",
+      "V666 ULTIMATE",
+      "V666 ELITE",
+      "V300 PRO",
+      "V300",
+      "V100",
+      "V50",
+      "T888 ULTRA SUPER"
+    ]
+  },
+  {
+    "id": "mediastar",
+    "ar": "ميديا ستار",
+    "en": "MediaStar",
+    "tagline": "MS و UNEVA و FOREVER",
+    "color": "#0EA5E9",
+    "order": 7,
+    "models": [
+      "MS-3500 UNEVA",
+      "MS-2500 UNEVA",
+      "MS-15000 UNEVA",
+      "MS-15000 UNIVA",
+      "MS-15000 FOREVER",
+      "MS-12000 UNIVA",
+      "MS-12000 FOREVER",
+      "MS-R70 PLUS",
+      "MS-R70 MINI",
+      "MS-R50 PLUS",
+      "MS-R50 MINI",
+      "MS-R30 PLUS",
+      "MS-R140",
+      "MS-R130",
+      "MS-R120",
+      "MS-M100"
+    ]
+  },
+  {
+    "id": "redline",
+    "ar": "ريدلاين",
+    "en": "RedLine",
+    "tagline": "TS و Y",
+    "color": "#E11D48",
+    "order": 8,
+    "models": [
+      "Y20 COMBO TGH140",
+      "Y10 TGX40",
+      "WS 8500 COMBO",
+      "V56 K20",
+      "TS 8000 HD PLUS",
+      "TS 80 PLUS",
+      "TS 7000 PLUS",
+      "TS 5500 HD",
+      "TS 5000 CI PLUS",
+      "TS 4000 PLUS",
+      "TS 3000 PLUS",
+      "TS 300 HD PLUS",
+      "TS 2500 PRO",
+      "TS 2200 HD",
+      "TS 2000 HD PLUS",
+      "TS 1500 PLUS"
+    ]
+  },
+  {
+    "id": "supergold",
+    "ar": "سوبر جولد",
+    "en": "Super Gold",
+    "tagline": "SG سيريز",
+    "color": "#84CC16",
+    "order": 9,
+    "models": [
+      "SG-6666",
+      "SG-555",
+      "SG-610 HD MINI"
+    ]
+  },
+  {
+    "id": "vision",
+    "ar": "فيجن",
+    "en": "Vision",
+    "tagline": "FOREVER و FUN",
+    "color": "#8B5CF6",
+    "order": 10,
+    "models": [
+      "FOREVER XTRA II",
+      "FOREVER XTRA 3",
+      "FOREVER XTRA",
+      "FOREVER PRO",
+      "FOREVER",
+      "VOGUE I",
+      "PRESTIGE",
+      "PREMIUM I",
+      "POCKET",
+      "FUN PRO 3",
+      "FUN PRO 2",
+      "FUN PRO",
+      "FUN",
+      "CLEVER 3 MINI",
+      "K5",
+      "K3"
+    ]
+  },
+  {
+    "id": "sunplus",
+    "ar": "صن بلص",
+    "en": "Sunplus",
+    "tagline": "رام 4 ورام 8 · واي فاي داخلي وخارجي",
+    "color": "#2A3BD8",
+    "order": 11,
+    "attrs": [
+      {
+        "key": "ram",
+        "label": "الرام",
+        "options": [
+          {
+            "v": "4",
+            "label": "رام 4"
+          },
+          {
+            "v": "8",
+            "label": "رام 8"
+          }
+        ]
+      },
+      {
+        "key": "wifi",
+        "label": "الواي فاي",
+        "options": [
+          {
+            "v": "internal",
+            "label": "داخلي"
+          },
+          {
+            "v": "external",
+            "label": "خارجي"
+          }
+        ]
+      }
+    ],
+    "models": [
+      "1506T",
+      "1506TV",
+      "1506HV",
+      "1506FV",
+      "1506G",
+      "1506F",
+      "1507G",
+      "1512",
+      "1502",
+      "2507",
+      "2507L",
+      "2517",
+      "2569"
+    ]
+  },
+  {
+    "id": "senator",
+    "ar": "سيناتور",
+    "en": "Senator",
+    "tagline": "9000 و PRIME و CAPTAIN",
+    "color": "#0F766E",
+    "order": 12,
+    "models": [
+      "9000 PLUS",
+      "CAPTAIN Q2",
+      "CAPTAIN 4K",
+      "999",
+      "999 BLUETOOTH",
+      "9900 MAGIC",
+      "9900 COMBO",
+      "9900 GOLD",
+      "9000",
+      "666",
+      "TIKTOK PRO",
+      "TIKTOK 2 PRO",
+      "PRIME Z1",
+      "PRIME",
+      "PLATINUM P2",
+      "PLATINUM"
+    ]
+  },
+  {
+    "id": "startrack",
+    "ar": "ستار تراك",
+    "en": "Star Track",
+    "tagline": "SRT GOLD",
+    "color": "#B45309",
+    "order": 13,
+    "models": [
+      "SRT 6886 GOLD",
+      "SRT-4500 FOREVER SE",
+      "SRT-3200 GOLD CA",
+      "SRT-2882 GOLD",
+      "SRT-1881 GOLD",
+      "SRT-7800 GOLD",
+      "SRT-4884 GOLD",
+      "SRT-2020 HD",
+      "SRT 5800 HD",
+      "SRT 4141 FUN",
+      "SRT 3080 PLATINUM",
+      "SRT 2070HD PLATINUM",
+      "HD BOX S5000"
+    ]
+  },
+  {
+    "id": "samsat",
+    "ar": "سام سات",
+    "en": "Samsat",
+    "tagline": "HD سيريز و 4K",
+    "color": "#1D4ED8",
+    "order": 14,
+    "models": [
+      "HD 9595",
+      "HD 9090 MINI",
+      "HD 5200 SUPER PLUS",
+      "HD 5200 SUPER",
+      "HD 5200",
+      "HD 5050 MINI",
+      "HD 5050 EXTRA PLUS",
+      "HD 4040 MINI",
+      "HD 2020 MINI",
+      "HD 1600 SUPER",
+      "HD 1600 PLUS",
+      "HD 1600",
+      "6200 SUPER",
+      "6200 4K",
+      "SS-OTT 77 4K"
+    ]
+  }
+]

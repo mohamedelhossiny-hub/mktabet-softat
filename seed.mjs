@@ -8,25 +8,9 @@ const DATA = path.join(ROOT, 'data');
 const UPLOADS = path.join(DATA, 'uploads');
 fs.mkdirSync(UPLOADS, { recursive: true });
 
-const brands = [
-  { id: 'echolink', ar: 'إيكولينك', en: 'Echolink', tagline: 'الأكثر انتشارًا في مصر', color: '#00D3A7', order: 1 },
-  { id: 'qmax', ar: 'كيوماكس', en: 'Qmax', tagline: '999 و H والموديلات الجديدة', color: '#3B82F6', order: 2 },
-  { id: 'starsat', ar: 'ستارسات', en: 'StarSat', tagline: 'SR و 2000 و 1515', color: '#F59E0B', order: 3 },
-  { id: 'tiger', ar: 'تايجر', en: 'Tiger', tagline: 'T8 و T800 و T6', color: '#EF4444', order: 4 },
-  { id: 'starnet', ar: 'ستار نت', en: 'StarNet', tagline: 'Q999 و فولفو فورس', color: '#A855F7', order: 5 },
-  { id: 'spider', ar: 'سبايدر', en: 'Spider', tagline: 'Z500 و X', color: '#F97316', order: 6 },
-  { id: 'mediastar', ar: 'ميديا ستار', en: 'MediaStar', tagline: 'MS و Forever', color: '#0EA5E9', order: 7 },
-  { id: 'redline', ar: 'ريدلاين', en: 'RedLine', tagline: 'أجهزة 1 جيجا', color: '#E11D48', order: 8 },
-  { id: 'supergold', ar: 'سوبر جولد', en: 'Super Gold', tagline: 'SG سيريز', color: '#84CC16', order: 9 },
-  { id: 'vision', ar: 'فيجن', en: 'Vision', tagline: 'Pocket و Fun', color: '#8B5CF6', order: 10 },
-  {
-    id: 'sunplus', ar: 'صن بلص', en: 'Sunplus', tagline: 'رام 4 ورام 8 · واي فاي داخلي وخارجي', color: '#2A3BD8', order: 11,
-    attrs: [
-      { key: 'ram', label: 'الرام', options: [{ v: '4', label: 'رام 4' }, { v: '8', label: 'رام 8' }] },
-      { key: 'wifi', label: 'الواي فاي', options: [{ v: 'internal', label: 'داخلي' }, { v: 'external', label: 'خارجي' }] }
-    ]
-  }
-];
+// Brands, their Arabic/English names and their model lists live in data/taxonomy.json.
+// Add a brand or a model there, no code change needed.
+const brands = JSON.parse(fs.readFileSync(path.join(DATA, 'taxonomy.json'), 'utf8'));
 
 const SW = 'software';
 const CH = 'channels';
@@ -93,10 +77,25 @@ const rows = [
   ['sunplus', '2507', CH, 'ديسمبر 2026', 11, 412, 460, 'ملف قنوات لموديل 2507 رام 8 بواي فاي خارجي، مرتب بالعربي بمفضلات جاهزة.', false, { ram: '8', wifi: 'external' }]
 ];
 
+// Placeholder files are pointed at real model names from the taxonomy.
+const MODEL_MAP = {
+  echolink: { 'Zenith': 'CLASICO 7', 'Z130': 'ATOMO 7', 'Femto Plus': 'FEMTO PRO 6', 'Grand Pro': 'PRIME', '880 HD': 'NIRVANA 3' },
+  qmax: { '999 جوكر V3': 'MST-999 H9 MINI XR', 'H4': 'H8', 'H6 Mini': 'H10 NEW', 'H1 Mini': 'MST-999 H1 MINI', 'Salik H2 Plus': 'MST-999 H2 PLUS' },
+  starsat: { 'SR-2000 ACE HD': 'SR-T30 PRO', 'SR-1515 HD Extreme': 'SR-8080HD', 'SR-2090 HD Vega': 'SR-4050HD EXTREME', 'SR-6969 HD': 'SR-600HD' },
+  tiger: { 'T8 High Class': 'T8 HIGH CLASS V3', 'T800': 'T800 HYPER', 'T6 Class': 'T66 FOREVER', 'T245 Ultra': 'T22 FOREVER' },
+  starnet: { 'Q999': 'FORCE 5G', 'Volvo Force 5G': 'LINUX 4K', 'X1 Turbo': 'EDGE PRO' },
+  spider: { 'Z500': 'V990', 'X Plus': 'V800 ULTIMATE' },
+  mediastar: { 'MS-9800': 'MS-3500 UNEVA', 'Forever 50': 'MS-15000 FOREVER' },
+  redline: { 'INT 128': 'TS 8000 HD PLUS', 'X 4K': 'Y20 COMBO TGH140' },
+  supergold: { 'SG-610 HD Mini': 'SG-610 HD MINI' },
+  vision: { 'Pocket': 'POCKET', 'Fun Pro': 'FUN PRO' }
+};
+
 const today = new Date('2026-12-27T10:00:00Z');
 const iso = (d) => d.toISOString().slice(0, 10);
 const files = rows.map((r, i) => {
-  const [brand, model, type, version, daysAgo, sizeKB, downloads, notes, featured, attrs] = r;
+  const [brand, rawModel, type, version, daysAgo, sizeKB, downloads, notes, featured, attrs] = r;
+  const model = (MODEL_MAP[brand] && MODEL_MAP[brand][rawModel]) || rawModel;
   const d = new Date(today.getTime() - daysAgo * 86400000);
   const typeAr = type === 'channels' ? 'ملف قنوات' : 'سوفت';
   const brandObj = brands.find((b) => b.id === brand);

@@ -14,6 +14,7 @@ const PUBLIC = path.join(ROOT, 'public');
 const DATA = path.join(ROOT, 'data');
 const UPLOADS = path.join(DATA, 'uploads');
 const DB_FILE = path.join(DATA, 'db.json');
+const TAXONOMY_FILE = path.join(DATA, 'taxonomy.json');
 
 const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -36,6 +37,29 @@ function writeDB(db) {
 }
 let db = readDB();
 function save() { writeDB(db); }
+
+// Brands and their model lists live in data/taxonomy.json so the catalog grows by editing data only.
+// Models that exist on files but are missing from the taxonomy are kept, so an upload never hides.
+function mergeTaxonomy() {
+  let tax;
+  try { tax = JSON.parse(fs.readFileSync(TAXONOMY_FILE, 'utf8')); } catch (_) { return 0; }
+  if (!Array.isArray(tax)) return 0;
+  let changed = 0;
+  for (const t of tax) {
+    if (!t || !t.id) continue;
+    let b = db.brands.find((x) => x.id === t.id);
+    if (!b) { b = { id: t.id }; db.brands.push(b); changed++; }
+    for (const k of ['ar', 'en', 'tagline', 'color', 'order']) {
+      if (t[k] !== undefined && b[k] !== t[k]) { b[k] = t[k]; changed++; }
+    }
+    if (JSON.stringify(b.attrs || null) !== JSON.stringify(t.attrs || null)) { b.attrs = t.attrs; changed++; }
+    const models = Array.isArray(t.models) ? t.models.slice() : [];
+    for (const f of db.files) if (f.brand === b.id && f.model && !models.includes(f.model)) models.push(f.model);
+    if (JSON.stringify(b.models || []) !== JSON.stringify(models)) { b.models = models; changed++; }
+  }
+  if (changed) save();
+  return changed;
+}
 
 /* ------------------------------- helpers --------------------------------- */
 
@@ -122,14 +146,14 @@ function catalog() {
         color: b.color || '#00D3A7',
         attrs: Array.isArray(b.attrs) ? b.attrs : [],
         count: mine.length,
-        models: [...new Set(mine.map((f) => f.model))],
+        models: [...new Set([...(Array.isArray(b.models) ? b.models : []), ...mine.map((f) => f.model)])],
         downloads: mine.reduce((s, f) => s + f.downloads, 0)
       };
     });
   const stats = {
     files: files.length,
     brands: brands.length,
-    models: new Set(files.map((f) => f.brand + '/' + f.model)).size,
+    models: brands.reduce((sum, b) => sum + b.models.length, 0),
     downloads: files.reduce((s, f) => s + f.downloads, 0)
   };
   return { brands, files, stats, site: db.site || {} };
@@ -256,6 +280,8 @@ const server = http.createServer((req, res) => {
         ...(Object.keys(attrs).length ? { attrs } : {})
       };
       db.files.unshift(entry);
+      if (!Array.isArray(brandObj.models)) brandObj.models = [];
+      if (!brandObj.models.includes(entry.model)) brandObj.models.push(entry.model);
       save();
       sendJSON(res, 200, { ok: true, file: publicFile(entry) });
     });
@@ -314,6 +340,9 @@ const server = http.createServer((req, res) => {
   // ---- static / SPA ----------------------------------------------------
   serveStatic(req, res, pathname);
 });
+
+const taxChanges = mergeTaxonomy();
+if (taxChanges) console.log(`taxonomy merged: ${taxChanges} change(s)`);
 
 server.listen(PORT, HOST, () => {
   console.log(`مكتبة سوفتات — http://localhost:${PORT}`);

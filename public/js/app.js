@@ -292,11 +292,11 @@ function viewBrand(id, params) {
   const b = brandOf(id);
   const attrs = Array.isArray(b.attrs) ? b.attrs : [];
   const all = state.files.filter((f) => f.brand === id);
-  if (!all.length) return `${backLink('الأقسام', '#/brands')}<div class="sempty"><b>مفيش ملفات للماركة دي</b><span>ارجع للأقسام واختار ماركة تانية</span></div>`;
   const modelFilter = p.get('model') || '';
   const sel = {};
   attrs.forEach((a) => { const v = p.get(a.key); if (v) sel[a.key] = v; });
-  const models = [...new Set(all.map((f) => f.model))];
+  const models = [...new Set([...(b.models || []), ...all.map((f) => f.model)])];
+  if (!models.length && !all.length) return `${backLink('الأقسام', '#/brands')}<div class="sempty"><b>مفيش ملفات للماركة دي</b><span>ارجع للأقسام واختار ماركة تانية</span></div>`;
   const files = all.filter((f) => (!modelFilter || f.model === modelFilter) && Object.keys(sel).every((k) => f.attrs && f.attrs[k] === sel[k]));
   const dl = all.reduce((sum, f) => sum + f.downloads, 0);
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -323,8 +323,14 @@ function viewBrand(id, params) {
       ${(a.options || []).map((o) => `<a class="${sel[a.key] === o.v ? 'on' : ''}" href="${qurl({ [a.key]: o.v })}">${esc(o.label)}</a>`).join('')}
     </div>
   </div>`).join('');
-  const empty = `<div class="sempty"><b>مفيش ملفات بالفلاتر دي</b><span>جرّب تشيل فلتر أو تختار موديل تاني</span></div>
-    <a class="btn ghost" style="display:block;text-align:center" href="#/brand/${encodeURIComponent(id)}">امسح الفلاتر</a>`;
+  const emptyModel = !!modelFilter && !all.some((f) => f.model === modelFilter);
+  const empty = emptyModel
+    ? `<div class="sempty"><b>موديل ${esc(modelFilter)} لسه من غير ملفات</b><span>المكتبة بتكبر أول بأول. لو عندك السوفت أو ملف القنوات للموديل ده ابعته وهينزل هنا.</span></div>
+      <a class="btn ghost" style="display:block;text-align:center" href="#/brand/${encodeURIComponent(id)}">رجوع لكل موديلات ${esc(b.ar)}</a>`
+    : !all.length
+    ? `<div class="sempty"><b>ماركة ${esc(b.ar)} لسه من غير ملفات</b><span>الموديلات جاهزة فوق، وأول ما ينزل سوفت أو ملف قنوات هيظهر هنا.</span></div>`
+    : `<div class="sempty"><b>مفيش ملفات بالفلاتر دي</b><span>جرّب تشيل فلتر أو تختار موديل تاني</span></div>
+      <a class="btn ghost" style="display:block;text-align:center" href="#/brand/${encodeURIComponent(id)}">امسح الفلاتر</a>`;
   return `${backLink('الأقسام', '#/brands')}
   <div class="kicker">الماركة</div>
   <h1>${esc(b.ar)}</h1>
@@ -591,6 +597,10 @@ function afterRender(parts) {
     const t = document.getElementById('newest');
     if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   });
+  const onChip = document.querySelector('.modelrow a.on');
+  if (onChip && onChip.parentElement.scrollWidth > onChip.parentElement.clientWidth + 4) {
+    onChip.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }
   const dl = $('#dlbtn');
   if (dl) {
     const id = parts[1];

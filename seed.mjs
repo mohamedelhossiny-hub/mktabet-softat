@@ -117,7 +117,7 @@ const files = rows.map((r, i) => {
 });
 
 const db = {
-  site: { name: 'مكتبة سوفتات', nameEn: 'Software Library', adminPassword: 'sofa2026' },
+  site: { name: 'مكتبة سوفتات', nameEn: 'Software Library' },
   brands,
   files
 };

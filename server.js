@@ -18,7 +18,8 @@ const DB_FILE = path.join(DATA, 'db.json');
 const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.HOST || '0.0.0.0';
 // Prototype gate. On a real deploy this must be replaced by real accounts.
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'sofa2026';
+const ADMIN_PASSWORD_FROM_ENV = Boolean(process.env.ADMIN_PASSWORD);
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || crypto.randomBytes(9).toString('base64url');
 const MAX_UPLOAD = 200 * 1024 * 1024;
 
 fs.mkdirSync(UPLOADS, { recursive: true });
@@ -306,4 +307,7 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, HOST, () => {
   console.log(`مكتبة سوفتات — http://localhost:${PORT}`);
+  if (!ADMIN_PASSWORD_FROM_ENV) {
+    console.log(`[admin] مفيش ADMIN_PASSWORD في البيئة. كلمة سر عشوائية للجلسة دي: ${ADMIN_PASSWORD}`);
+  }
 });

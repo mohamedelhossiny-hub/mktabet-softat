@@ -21,6 +21,8 @@ const HOST = process.env.HOST || '0.0.0.0';
 // Prototype gate. On a real deploy this must be replaced by real accounts.
 const ADMIN_PASSWORD_FROM_ENV = Boolean(process.env.ADMIN_PASSWORD);
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || crypto.randomBytes(9).toString('base64url');
+// scoped token: upload only (bulk import). No login, no delete, no metadata writes.
+const UPLOAD_TOKEN = process.env.UPLOAD_TOKEN || '';
 const MAX_UPLOAD = 200 * 1024 * 1024;
 
 fs.mkdirSync(UPLOADS, { recursive: true });
@@ -170,6 +172,12 @@ function authOK(req) {
   return token && token === ADMIN_PASSWORD;
 }
 
+// uploads may authenticate with the scoped upload token; nothing else may
+function uploadAuthOK(req) {
+  const token = req.headers['x-admin-token'] || '';
+  return Boolean(token) && (token === ADMIN_PASSWORD || (UPLOAD_TOKEN && token === UPLOAD_TOKEN));
+}
+
 /* ------------------------------- static ---------------------------------- */
 
 function serveStatic(req, res, pathname) {
@@ -221,7 +229,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/api/admin/upload' && method === 'POST') {
-    if (!authOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
+    if (!uploadAuthOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
     let meta;
     try {
       const raw = req.headers['x-meta'] || '{}';

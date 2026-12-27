@@ -382,6 +382,26 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // drop duplicate rows that point at the same external href, keeping the first
+  if (pathname === '/api/admin/dedupe' && method === 'POST') {
+    if (!uploadAuthOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
+    db = readDB();
+    const seen = new Set();
+    const keep = [];
+    let removed = 0;
+    for (const f of db.files) {
+      const k = f.href || null;
+      if (k) {
+        if (seen.has(k)) { removed += 1; continue; }
+        seen.add(k);
+      }
+      keep.push(f);
+    }
+    db.files = keep;
+    save();
+    return sendJSON(res, 200, { ok: true, removed, left: db.files.length });
+  }
+
   // remove upload files that no catalog row references (leftovers from failed writes)
   if (pathname === '/api/admin/cleanup' && method === 'POST') {
     if (!uploadAuthOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });

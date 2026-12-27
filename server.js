@@ -323,6 +323,26 @@ const server = http.createServer((req, res) => {
     return sendJSON(res, 200, { ok: true, deleted: n, freedBytes: freed });
   }
 
+  // remove upload files that no catalog row references (leftovers from failed writes)
+  if (pathname === '/api/admin/cleanup' && method === 'POST') {
+    if (!uploadAuthOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
+    db = readDB();
+    const keep = new Set(db.files.filter((f) => f.stored).map((f) => path.basename(f.stored)));
+    let freed = 0, n = 0;
+    for (const name of fs.readdirSync(UPLOADS)) {
+      if (keep.has(name)) continue;
+      const target = path.join(UPLOADS, name);
+      try {
+        const st = fs.statSync(target);
+        if (!st.isFile()) continue;
+        fs.unlinkSync(target);
+        freed += st.size;
+        n += 1;
+      } catch (_) {}
+    }
+    return sendJSON(res, 200, { ok: true, deleted: n, freedBytes: freed });
+  }
+
   if (pathname === '/api/admin/update' && method === 'POST') {
     if (!authOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
     let body = '';

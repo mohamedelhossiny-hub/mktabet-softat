@@ -127,12 +127,14 @@ function publicFile(f) {
     downloads: f.downloads || 0,
     daily: f.daily || {},
     attrs: f.attrs || null,
-    featured: !!f.featured
+    featured: !!f.featured,
+    demo: !!f.demo
   };
 }
 
 function catalog() {
-  const files = db.files.map(publicFile);
+  const allFiles = db.files.map(publicFile);
+  const files = allFiles.filter((f) => !f.demo);
   // allBrands carries the whole taxonomy (for the admin), brands only what has files.
   const allBrands = db.brands
     .slice()
@@ -160,7 +162,7 @@ function catalog() {
     models: allBrands.reduce((sum, b) => sum + b.models.length, 0),
     downloads: files.reduce((s, f) => s + f.downloads, 0)
   };
-  return { brands, allBrands, files, stats, site: db.site || {} };
+  return { brands, allBrands, files, allFiles, stats, site: db.site || {} };
 }
 
 function authOK(req) {

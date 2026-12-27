@@ -34,13 +34,17 @@ for (const b of seedBrands) {
 const kept = db.brands.filter((b) => !seedIds.has(b.id));
 db.brands = seedBrands.concat(kept);
 
-const fileIds = new Set(db.files.map((f) => f.id));
+const byFileId = new Map(db.files.map((f) => [f.id, f]));
 let newFiles = 0;
 for (const f of seed.files || []) {
-  if (!fileIds.has(f.id)) {
+  const existing = byFileId.get(f.id);
+  if (!existing) {
     db.files.push(f);
-    fileIds.add(f.id);
+    byFileId.set(f.id, f);
     newFiles += 1;
+  } else if (f.demo !== undefined && existing.demo !== f.demo) {
+    // only the demo marker is copied onto a stored row; counters and metadata stay
+    existing.demo = f.demo;
   }
 }
 

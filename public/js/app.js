@@ -64,6 +64,7 @@ async function loadCatalog() {
   const data = await r.json();
   state.brands = data.brands;
   state.allBrands = data.allBrands || data.brands;
+  state.allFiles = data.allFiles || data.files;
   state.files = data.files;
   state.stats = data.stats;
 }
@@ -493,7 +494,7 @@ function viewAdmin() {
       <button class="btn ink" id="loginbtn">دخول</button>
     </section>`;
   }
-  const recent = newest(state.files).slice(0, 10);
+  const recent = newest(state.allFiles || state.files).slice(0, 10);
   return `${backLink('الرئيسية', '#/')}
   <div class="kicker">لوحة التحكم</div>
   <h1>مرحبًا محمد</h1>

@@ -414,7 +414,8 @@
       },
       "featured": true,
       "stored": "echolink-zenith-software-01.bin",
-      "original": "echolink-zenith-software-01.bin"
+      "original": "echolink-zenith-software-01.bin",
+      "demo": true
     },
     {
       "id": "echolink-zenith-channels-02",
@@ -438,7 +439,8 @@
       },
       "featured": true,
       "stored": "echolink-zenith-channels-02.bin",
-      "original": "echolink-zenith-channels-02.bin"
+      "original": "echolink-zenith-channels-02.bin",
+      "demo": true
     },
     {
       "id": "echolink-z130-software-03",
@@ -462,7 +464,8 @@
       },
       "featured": false,
       "stored": "echolink-z130-software-03.bin",
-      "original": "echolink-z130-software-03.bin"
+      "original": "echolink-z130-software-03.bin",
+      "demo": true
     },
     {
       "id": "echolink-femto-plus-software-04",
@@ -486,7 +489,8 @@
       },
       "featured": false,
       "stored": "echolink-femto-plus-software-04.bin",
-      "original": "echolink-femto-plus-software-04.bin"
+      "original": "echolink-femto-plus-software-04.bin",
+      "demo": true
     },
     {
       "id": "echolink-femto-plus-channels-05",
@@ -510,7 +514,8 @@
       },
       "featured": false,
       "stored": "echolink-femto-plus-channels-05.bin",
-      "original": "echolink-femto-plus-channels-05.bin"
+      "original": "echolink-femto-plus-channels-05.bin",
+      "demo": true
     },
     {
       "id": "echolink-grand-pro-software-06",
@@ -534,7 +539,8 @@
       },
       "featured": false,
       "stored": "echolink-grand-pro-software-06.bin",
-      "original": "echolink-grand-pro-software-06.bin"
+      "original": "echolink-grand-pro-software-06.bin",
+      "demo": true
     },
     {
       "id": "echolink-880-hd-channels-07",
@@ -558,7 +564,8 @@
       },
       "featured": false,
       "stored": "echolink-880-hd-channels-07.bin",
-      "original": "echolink-880-hd-channels-07.bin"
+      "original": "echolink-880-hd-channels-07.bin",
+      "demo": true
     },
     {
       "id": "qmax-999-جوكر-v3-software-08",
@@ -582,7 +589,8 @@
       },
       "featured": true,
       "stored": "qmax-999-جوكر-v3-software-08.bin",
-      "original": "qmax-999-جوكر-v3-software-08.bin"
+      "original": "qmax-999-جوكر-v3-software-08.bin",
+      "demo": true
     },
     {
       "id": "qmax-999-جوكر-v3-channels-09",
@@ -606,7 +614,8 @@
       },
       "featured": true,
       "stored": "qmax-999-جوكر-v3-channels-09.bin",
-      "original": "qmax-999-جوكر-v3-channels-09.bin"
+      "original": "qmax-999-جوكر-v3-channels-09.bin",
+      "demo": true
     },
     {
       "id": "qmax-h4-software-10",
@@ -630,7 +639,8 @@
       },
       "featured": false,
       "stored": "qmax-h4-software-10.bin",
-      "original": "qmax-h4-software-10.bin"
+      "original": "qmax-h4-software-10.bin",
+      "demo": true
     },
     {
       "id": "qmax-h4-channels-11",
@@ -654,7 +664,8 @@
       },
       "featured": false,
       "stored": "qmax-h4-channels-11.bin",
-      "original": "qmax-h4-channels-11.bin"
+      "original": "qmax-h4-channels-11.bin",
+      "demo": true
     },
     {
       "id": "qmax-h6-mini-software-12",
@@ -678,7 +689,8 @@
       },
       "featured": false,
       "stored": "qmax-h6-mini-software-12.bin",
-      "original": "qmax-h6-mini-software-12.bin"
+      "original": "qmax-h6-mini-software-12.bin",
+      "demo": true
     },
     {
       "id": "qmax-h1-mini-channels-13",
@@ -702,7 +714,8 @@
       },
       "featured": false,
       "stored": "qmax-h1-mini-channels-13.bin",
-      "original": "qmax-h1-mini-channels-13.bin"
+      "original": "qmax-h1-mini-channels-13.bin",
+      "demo": true
     },
     {
       "id": "qmax-salik-h2-plus-software-14",
@@ -726,7 +739,8 @@
       },
       "featured": false,
       "stored": "qmax-salik-h2-plus-software-14.bin",
-      "original": "qmax-salik-h2-plus-software-14.bin"
+      "original": "qmax-salik-h2-plus-software-14.bin",
+      "demo": true
     },
     {
       "id": "starsat-sr-2000-ace-hd-software-15",
@@ -750,7 +764,8 @@
       },
       "featured": false,
       "stored": "starsat-sr-2000-ace-hd-software-15.bin",
-      "original": "starsat-sr-2000-ace-hd-software-15.bin"
+      "original": "starsat-sr-2000-ace-hd-software-15.bin",
+      "demo": true
     },
     {
       "id": "starsat-sr-2000-ace-hd-channels-16",
@@ -774,7 +789,8 @@
       },
       "featured": false,
       "stored": "starsat-sr-2000-ace-hd-channels-16.bin",
-      "original": "starsat-sr-2000-ace-hd-channels-16.bin"
+      "original": "starsat-sr-2000-ace-hd-channels-16.bin",
+      "demo": true
     },
     {
       "id": "starsat-sr-1515-hd-extreme-software-17",
@@ -798,7 +814,8 @@
       },
       "featured": false,
       "stored": "starsat-sr-1515-hd-extreme-software-17.bin",
-      "original": "starsat-sr-1515-hd-extreme-software-17.bin"
+      "original": "starsat-sr-1515-hd-extreme-software-17.bin",
+      "demo": true
     },
     {
       "id": "starsat-sr-2090-hd-vega-software-18",
@@ -822,7 +839,8 @@
       },
       "featured": false,
       "stored": "starsat-sr-2090-hd-vega-software-18.bin",
-      "original": "starsat-sr-2090-hd-vega-software-18.bin"
+      "original": "starsat-sr-2090-hd-vega-software-18.bin",
+      "demo": true
     },
     {
       "id": "starsat-sr-6969-hd-channels-19",
@@ -846,7 +864,8 @@
       },
       "featured": false,
       "stored": "starsat-sr-6969-hd-channels-19.bin",
-      "original": "starsat-sr-6969-hd-channels-19.bin"
+      "original": "starsat-sr-6969-hd-channels-19.bin",
+      "demo": true
     },
     {
       "id": "tiger-t8-high-class-software-20",
@@ -870,7 +889,8 @@
       },
       "featured": true,
       "stored": "tiger-t8-high-class-software-20.bin",
-      "original": "tiger-t8-high-class-software-20.bin"
+      "original": "tiger-t8-high-class-software-20.bin",
+      "demo": true
     },
     {
       "id": "tiger-t800-software-21",
@@ -894,7 +914,8 @@
       },
       "featured": false,
       "stored": "tiger-t800-software-21.bin",
-      "original": "tiger-t800-software-21.bin"
+      "original": "tiger-t800-software-21.bin",
+      "demo": true
     },
     {
       "id": "tiger-t800-channels-22",
@@ -918,7 +939,8 @@
       },
       "featured": false,
       "stored": "tiger-t800-channels-22.bin",
-      "original": "tiger-t800-channels-22.bin"
+      "original": "tiger-t800-channels-22.bin",
+      "demo": true
     },
     {
       "id": "tiger-t6-class-software-23",
@@ -942,7 +964,8 @@
       },
       "featured": false,
       "stored": "tiger-t6-class-software-23.bin",
-      "original": "tiger-t6-class-software-23.bin"
+      "original": "tiger-t6-class-software-23.bin",
+      "demo": true
     },
     {
       "id": "tiger-t245-ultra-channels-24",
@@ -966,7 +989,8 @@
       },
       "featured": false,
       "stored": "tiger-t245-ultra-channels-24.bin",
-      "original": "tiger-t245-ultra-channels-24.bin"
+      "original": "tiger-t245-ultra-channels-24.bin",
+      "demo": true
     },
     {
       "id": "starnet-q999-software-25",
@@ -990,7 +1014,8 @@
       },
       "featured": false,
       "stored": "starnet-q999-software-25.bin",
-      "original": "starnet-q999-software-25.bin"
+      "original": "starnet-q999-software-25.bin",
+      "demo": true
     },
     {
       "id": "starnet-q999-channels-26",
@@ -1014,7 +1039,8 @@
       },
       "featured": false,
       "stored": "starnet-q999-channels-26.bin",
-      "original": "starnet-q999-channels-26.bin"
+      "original": "starnet-q999-channels-26.bin",
+      "demo": true
     },
     {
       "id": "starnet-volvo-force-5g-software-27",
@@ -1038,7 +1064,8 @@
       },
       "featured": false,
       "stored": "starnet-volvo-force-5g-software-27.bin",
-      "original": "starnet-volvo-force-5g-software-27.bin"
+      "original": "starnet-volvo-force-5g-software-27.bin",
+      "demo": true
     },
     {
       "id": "starnet-x1-turbo-channels-28",
@@ -1062,7 +1089,8 @@
       },
       "featured": false,
       "stored": "starnet-x1-turbo-channels-28.bin",
-      "original": "starnet-x1-turbo-channels-28.bin"
+      "original": "starnet-x1-turbo-channels-28.bin",
+      "demo": true
     },
     {
       "id": "spider-z500-software-29",
@@ -1086,7 +1114,8 @@
       },
       "featured": false,
       "stored": "spider-z500-software-29.bin",
-      "original": "spider-z500-software-29.bin"
+      "original": "spider-z500-software-29.bin",
+      "demo": true
     },
     {
       "id": "spider-z500-channels-30",
@@ -1110,7 +1139,8 @@
       },
       "featured": false,
       "stored": "spider-z500-channels-30.bin",
-      "original": "spider-z500-channels-30.bin"
+      "original": "spider-z500-channels-30.bin",
+      "demo": true
     },
     {
       "id": "spider-x-plus-software-31",
@@ -1134,7 +1164,8 @@
       },
       "featured": false,
       "stored": "spider-x-plus-software-31.bin",
-      "original": "spider-x-plus-software-31.bin"
+      "original": "spider-x-plus-software-31.bin",
+      "demo": true
     },
     {
       "id": "mediastar-ms-9800-software-32",
@@ -1158,7 +1189,8 @@
       },
       "featured": false,
       "stored": "mediastar-ms-9800-software-32.bin",
-      "original": "mediastar-ms-9800-software-32.bin"
+      "original": "mediastar-ms-9800-software-32.bin",
+      "demo": true
     },
     {
       "id": "mediastar-forever-50-channels-33",
@@ -1182,7 +1214,8 @@
       },
       "featured": false,
       "stored": "mediastar-forever-50-channels-33.bin",
-      "original": "mediastar-forever-50-channels-33.bin"
+      "original": "mediastar-forever-50-channels-33.bin",
+      "demo": true
     },
     {
       "id": "redline-int-128-software-34",
@@ -1206,7 +1239,8 @@
       },
       "featured": false,
       "stored": "redline-int-128-software-34.bin",
-      "original": "redline-int-128-software-34.bin"
+      "original": "redline-int-128-software-34.bin",
+      "demo": true
     },
     {
       "id": "redline-int-128-channels-35",
@@ -1230,7 +1264,8 @@
       },
       "featured": false,
       "stored": "redline-int-128-channels-35.bin",
-      "original": "redline-int-128-channels-35.bin"
+      "original": "redline-int-128-channels-35.bin",
+      "demo": true
     },
     {
       "id": "redline-x-4k-software-36",
@@ -1254,7 +1289,8 @@
       },
       "featured": false,
       "stored": "redline-x-4k-software-36.bin",
-      "original": "redline-x-4k-software-36.bin"
+      "original": "redline-x-4k-software-36.bin",
+      "demo": true
     },
     {
       "id": "supergold-sg-555-channels-37",
@@ -1278,7 +1314,8 @@
       },
       "featured": false,
       "stored": "supergold-sg-555-channels-37.bin",
-      "original": "supergold-sg-555-channels-37.bin"
+      "original": "supergold-sg-555-channels-37.bin",
+      "demo": true
     },
     {
       "id": "supergold-sg-610-hd-mini-software-38",
@@ -1302,7 +1339,8 @@
       },
       "featured": false,
       "stored": "supergold-sg-610-hd-mini-software-38.bin",
-      "original": "supergold-sg-610-hd-mini-software-38.bin"
+      "original": "supergold-sg-610-hd-mini-software-38.bin",
+      "demo": true
     },
     {
       "id": "vision-pocket-software-39",
@@ -1326,7 +1364,8 @@
       },
       "featured": false,
       "stored": "vision-pocket-software-39.bin",
-      "original": "vision-pocket-software-39.bin"
+      "original": "vision-pocket-software-39.bin",
+      "demo": true
     },
     {
       "id": "vision-fun-pro-channels-40",
@@ -1350,7 +1389,8 @@
       },
       "featured": false,
       "stored": "vision-fun-pro-channels-40.bin",
-      "original": "vision-fun-pro-channels-40.bin"
+      "original": "vision-fun-pro-channels-40.bin",
+      "demo": true
     },
     {
       "id": "sunplus-1506t-software-41",
@@ -1378,7 +1418,8 @@
       "attrs": {
         "ram": "4",
         "wifi": "internal"
-      }
+      },
+      "demo": true
     },
     {
       "id": "sunplus-1506t-software-42",
@@ -1406,7 +1447,8 @@
       "attrs": {
         "ram": "4",
         "wifi": "external"
-      }
+      },
+      "demo": true
     },
     {
       "id": "sunplus-1506t-software-43",
@@ -1434,7 +1476,8 @@
       "attrs": {
         "ram": "8",
         "wifi": "internal"
-      }
+      },
+      "demo": true
     },
     {
       "id": "sunplus-1506t-software-44",
@@ -1462,7 +1505,8 @@
       "attrs": {
         "ram": "8",
         "wifi": "external"
-      }
+      },
+      "demo": true
     },
     {
       "id": "sunplus-1512-software-45",
@@ -1490,7 +1534,8 @@
       "attrs": {
         "ram": "4",
         "wifi": "internal"
-      }
+      },
+      "demo": true
     },
     {
       "id": "sunplus-1512-software-46",
@@ -1518,7 +1563,8 @@
       "attrs": {
         "ram": "8",
         "wifi": "external"
-      }
+      },
+      "demo": true
     },
     {
       "id": "sunplus-1512-channels-47",
@@ -1546,7 +1592,8 @@
       "attrs": {
         "ram": "4",
         "wifi": "internal"
-      }
+      },
+      "demo": true
     },
     {
       "id": "sunplus-2507-channels-48",
@@ -1574,7 +1621,8 @@
       "attrs": {
         "ram": "8",
         "wifi": "external"
-      }
+      },
+      "demo": true
     }
   ]
 }

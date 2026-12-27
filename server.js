@@ -303,6 +303,26 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // one-off cleanup: drop the stored bytes of demo/placeholder rows, keep the rows themselves
+  if (pathname === '/api/admin/purge-demo' && method === 'POST') {
+    if (!uploadAuthOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
+    db = readDB();
+    let freed = 0, n = 0;
+    for (const f of db.files) {
+      if (!f.demo || !f.stored) continue;
+      const target = path.join(UPLOADS, path.basename(f.stored));
+      try {
+        const st = fs.statSync(target);
+        fs.unlinkSync(target);
+        freed += st.size;
+        n += 1;
+      } catch (_) {}
+      f.stored = null;
+    }
+    save();
+    return sendJSON(res, 200, { ok: true, deleted: n, freedBytes: freed });
+  }
+
   if (pathname === '/api/admin/update' && method === 'POST') {
     if (!authOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
     let body = '';

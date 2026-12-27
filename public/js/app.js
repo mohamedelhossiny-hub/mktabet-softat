@@ -81,12 +81,147 @@ function footer() {
 const backLink = (label, href) => `<a class="back" href="${href}"><svg><use href="#i-chev"/></svg>${esc(label)}</a>`;
 
 /* ------------------------------- views ---------------------------------- */
+function adHero() {
+  return `
+  <section class="ad-hero" aria-label="مكتبة سوفتات">
+    <div class="ad-hero__copy">
+      <div class="ad-hero__wordmark">Mktabet Softat</div>
+      <h1 class="ad-hero__name">مكتبة سوفتات</h1>
+      <p class="ad-hero__support">سوفت وملفات قنوات محدّثة لكل ماركة وموديل، تنزيل مباشر وشرح تركيب على شاشة واحدة.</p>
+      <a class="ad-hero__cta" id="adcta" href="#/new">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7.4 11.2L12 15.8l4.6-4.6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19.4h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        حمّل السوفت
+      </a>
+    </div>
+    <div class="ad-hero__art">
+    <svg viewBox="0 0 900 620" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <defs>
+    <linearGradient id="bn-front" x1="0" y1="0" x2=".85" y2="1">
+    <stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#F5F4EE"/><stop offset="1" stop-color="#DBDAD1"/>
+    </linearGradient>
+    <linearGradient id="bn-top" x1="0" y1="1" x2=".6" y2="0">
+    <stop offset="0" stop-color="#FAF9F3"/><stop offset=".6" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F2F1EA"/>
+    </linearGradient>
+    <linearGradient id="bn-side" x1="0" y1="0" x2=".5" y2="1">
+    <stop offset="0" stop-color="#D6D5CE"/><stop offset=".55" stop-color="#B3B2C2"/><stop offset="1" stop-color="#8E8DA6"/>
+    </linearGradient>
+    <linearGradient id="bn-spec" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".28" stop-color="#fff" stop-opacity=".10"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".16"/>
+    </linearGradient>
+    <linearGradient id="bn-refl" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#E8E7DF" stop-opacity=".16"/><stop offset="1" stop-color="#E8E7DF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bn-badge" x1="0" y1="0" x2=".8" y2="1">
+    <stop offset="0" stop-color="#6C7BFF"/><stop offset=".5" stop-color="#3D4DF2"/><stop offset="1" stop-color="#1B28C4"/>
+    </linearGradient>
+    <linearGradient id="bn-disp" x1="0" y1="0" x2=".2" y2="1">
+    <stop offset="0" stop-color="#0A0F26"/><stop offset="1" stop-color="#1A2148"/>
+    </linearGradient>
+    <radialGradient id="bn-glow" cx=".5" cy=".5" r=".5">
+    <stop offset="0" stop-color="#6577FF" stop-opacity=".5"/><stop offset=".55" stop-color="#3A4BF0" stop-opacity=".16"/><stop offset="1" stop-color="#3A4BF0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bn-shadow" cx=".5" cy=".5" r=".5">
+    <stop offset="0" stop-color="#03040E" stop-opacity=".8"/><stop offset=".55" stop-color="#03040E" stop-opacity=".34"/><stop offset="1" stop-color="#03040E" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="bn-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="18"/></filter>
+    <filter id="bn-soft8" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="bn-soft3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+    <clipPath id="bn-boxclip"><polygon points="190,340 640,340 640,470 190,470"/><polygon points="190,340 640,340 745,274 295,274"/><polygon points="640,340 745,274 745,404 640,470"/></clipPath>
+    <clipPath id="bn-frontclip"><polygon points="190,340 640,340 640,470 190,470"/></clipPath>
+    <clipPath id="bn-topclip"><polygon points="190,340 640,340 745,274 295,274"/></clipPath>
+    <clipPath id="bn-sideclip"><polygon points="640,340 745,274 745,404 640,470"/></clipPath>
+    </defs>
+    
+    <!-- ambient -->
+    <ellipse cx="440" cy="330" rx="400" ry="290" fill="url(#bn-glow)"/>
+    <ellipse cx="240" cy="250" rx="180" ry="120" fill="url(#bn-glow)" opacity=".5"/>
+    
+    <!-- floor lines -->
+    <g stroke="#8E9BFF" stroke-opacity=".18" stroke-width="1.5">
+    <path d="M120 520 L780 520"/><path d="M150 556 L750 556"/><path d="M186 596 L714 596"/>
+    <path d="M260 470 L200 620"/><path d="M620 470 L680 620"/>
+    </g>
+    <ellipse cx="420" cy="497" rx="268" ry="34" fill="url(#bn-shadow)" filter="url(#bn-soft8)"/>
+    
+    <!-- reflection sheen -->
+    <rect x="190" y="472" width="450" height="70" fill="url(#bn-refl)"/>
+    
+    <!-- feet -->
+    <g>
+    <rect x="238" y="470" width="74" height="10" rx="5" fill="#3A3F52"/>
+    <rect x="518" y="470" width="74" height="10" rx="5" fill="#3A3F52"/>
+    <rect x="238" y="470" width="74" height="4" rx="2" fill="#767C93" opacity=".7"/>
+    <rect x="518" y="470" width="74" height="4" rx="2" fill="#767C93" opacity=".7"/>
+    </g>
+    
+    <!-- box -->
+    <polygon points="640,340 745,274 745,404 640,470" fill="url(#bn-side)"/>
+    <g clip-path="url(#bn-sideclip)" opacity=".5">
+    <polygon points="660,392 706,362 706,368 660,398" fill="#0A0F26"/>
+    <polygon points="660,406 706,376 706,382 660,412" fill="#0A0F26"/>
+    <polygon points="660,420 706,390 706,396 660,426" fill="#0A0F26"/>
+    <polygon points="640,340 745,274 745,300 640,366" fill="#FFFFFF" opacity=".22"/>
+    </g>
+    <polygon points="190,340 640,340 745,274 295,274" fill="url(#bn-top)"/>
+    <g clip-path="url(#bn-topclip)" stroke="#111527" stroke-opacity=".14" stroke-width="2.5" stroke-linecap="round">
+    <path d="M232 316 L682 316"/><path d="M248 302 L698 302"/><path d="M264 288 L714 288"/>
+    </g>
+    <path d="M190 340 L640 340" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="2.5"/>
+    <path d="M190 340 L295 274" stroke="#FFFFFF" stroke-opacity=".5" stroke-width="2"/>
+    
+    <rect x="190" y="340" width="450" height="130" fill="url(#bn-front)"/>
+    <g clip-path="url(#bn-frontclip)">
+    <rect x="190" y="352" width="450" height="2" fill="#111527" opacity=".07"/>
+    <!-- display -->
+    <rect x="212" y="370" width="168" height="66" rx="9" fill="#0A0F26" opacity=".18" filter="url(#bn-soft3)"/>
+    <rect x="210" y="368" width="168" height="66" rx="9" fill="url(#bn-disp)"/>
+    <rect x="210" y="368" width="168" height="66" rx="9" fill="none" stroke="#111527" stroke-opacity=".3" stroke-width="2"/>
+    <rect x="216" y="374" width="156" height="26" rx="5" fill="#5C6BFF" opacity=".06"/>
+    <text x="294" y="417" text-anchor="middle" font-family="Cairo,sans-serif" font-size="38" font-weight="700" fill="#EDEFFF">2.05</text>
+    <circle cx="228" cy="384" r="5" fill="#4DE3A8"/>
+    
+    <!-- buttons -->
+    <g fill="#FFFFFF" stroke="#111527" stroke-opacity=".16" stroke-width="1.5">
+    <rect x="404" y="378" width="44" height="22" rx="7"/><rect x="460" y="378" width="44" height="22" rx="7"/><rect x="516" y="378" width="44" height="22" rx="7"/>
+    <rect x="404" y="408" width="44" height="22" rx="7"/><rect x="460" y="408" width="44" height="22" rx="7"/><rect x="516" y="408" width="44" height="22" rx="7"/>
+    </g>
+    <g fill="#111527" opacity=".22">
+    <rect x="418" y="387" width="16" height="3" rx="1.5"/><rect x="474" y="387" width="16" height="3" rx="1.5"/><rect x="530" y="387" width="16" height="3" rx="1.5"/>
+    <rect x="418" y="417" width="16" height="3" rx="1.5"/><rect x="474" y="417" width="16" height="3" rx="1.5"/><rect x="530" y="417" width="16" height="3" rx="1.5"/>
+    </g>
+    <!-- power + usb -->
+    <circle cx="596" cy="389" r="9" fill="none" stroke="#2A3BD8" stroke-width="3"/>
+    <circle cx="596" cy="389" r="3" fill="#2A3BD8"/>
+    <rect x="574" y="412" width="44" height="20" rx="6" fill="#EDECE5" stroke="#111527" stroke-opacity=".16" stroke-width="1.5"/>
+    <rect x="586" y="419" width="20" height="6" rx="2" fill="#111527" opacity=".3"/>
+    <!-- brand mark -->
+    <rect x="212" y="444" width="14" height="14" rx="4" fill="#2A3BD8"/>
+    <rect x="234" y="449" width="34" height="4" rx="2" fill="#111527" opacity=".25"/>
+    <!-- specular sweep -->
+    <rect x="120" y="250" width="200" height="360" fill="url(#bn-spec)" transform="rotate(18 220 430)" opacity=".55"/>
+    </g>
+    <rect x="190" y="340" width="450" height="130" fill="none" stroke="#111527" stroke-opacity=".10" stroke-width="2"/>
+    
+    <!-- floating download badge -->
+    <ellipse cx="166" cy="228" rx="132" ry="112" fill="url(#bn-glow)" opacity=".85"/>
+    <g transform="rotate(-7 166 228)">
+    <rect x="104" y="166" width="124" height="124" rx="33" fill="#060A22" opacity=".45" filter="url(#bn-soft8)" transform="translate(4,14)"/>
+    <rect x="104" y="166" width="124" height="124" rx="33" fill="url(#bn-badge)"/>
+    <rect x="104" y="166" width="124" height="124" rx="33" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="2"/>
+    <rect x="108" y="170" width="116" height="58" rx="29" fill="#FFFFFF" opacity=".10"/>
+    <path d="M166 196v40" stroke="#FCFBF8" stroke-width="11" stroke-linecap="round"/>
+    <path d="M146 222l20 20 20-20" stroke="#FCFBF8" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M142 256h48" stroke="#FCFBF8" stroke-width="11" stroke-linecap="round"/>
+    </g>
+    </svg>
+    </div>
+  </section>`;
+}
+
 function viewHome() {
   const s = state.stats;
   return `
-  <div class="kicker">أحدث الإصدارات</div>
-  <h1>سوفت وملفات قنوات، <em>مرتّبة ومراجَعة</em> لجهازك</h1>
-  <p class="deck">كل ملف هنا منشور بتاريخ إصداره وحجمه وملاحظاته، ومجرَّب على أجهزة حقيقية قبل النشر. تدوّر بالموديل، تلاقي الإصدار الأخير في سطر واحد.</p>
+  ${adHero()}
   <a class="search" href="#/search"><svg><use href="#i-search"/></svg><span>دوّر بالماركة أو الموديل…</span><i class="hint">بحث</i></a>
   <div class="stats">
     <div class="stat"><b>${fmt(s.files)}</b><span>ملف متاح</span></div>
@@ -96,7 +231,7 @@ function viewHome() {
 
   ${adSlot('320 × 100')}
 
-  <section class="sec">
+  <section class="sec" id="newest">
     <div class="shead"><h2>أحدث الملفات</h2><a href="#/new">كل الملفات ←</a></div>
     ${rows(newest(state.files).slice(0, 8))}
   </section>
@@ -371,6 +506,11 @@ function titleFor(parts) {
 }
 
 function afterRender(parts) {
+  const adcta = $('#adcta');
+  if (adcta) adcta.addEventListener('click', (e) => {
+    const t = document.getElementById('newest');
+    if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  });
   const dl = $('#dlbtn');
   if (dl) {
     const id = parts[1];

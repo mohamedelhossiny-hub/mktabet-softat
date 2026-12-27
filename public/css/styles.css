@@ -189,3 +189,30 @@ h1 em{font-style:normal;color:var(--accent)}
 .toast.on{opacity:1;transform:none}
 .toast span{background:var(--ink);color:var(--paper);font-size:12.5px;font-weight:700;padding:9px 16px;display:inline-flex;align-items:center;gap:7px}
 .toast svg{width:14px;height:14px;color:var(--paper)}
+
+/* ---------------------------- ad hero (banner) --------------------------- */
+.ad-hero{position:relative;margin:0 0 20px;border-radius:16px;overflow:hidden;color:#FCFBF8;
+  display:grid;grid-template-columns:1fr;
+  background:radial-gradient(120% 135% at 30% 34%,#3B4DF5 0%,#2430B8 32%,#141B72 62%,#0A0E28 100%);
+  box-shadow:0 20px 44px -24px rgba(20,27,114,.7)}
+.ad-hero::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(62% 72% at 26% 46%,rgba(90,106,255,.28),transparent 70%)}
+.ad-hero__art{position:relative;order:-1;aspect-ratio:900/560;overflow:hidden}
+.ad-hero__art svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;transform:scale(1.05);transform-origin:50% 52%}
+.ad-hero__copy{position:relative;z-index:2;padding:4px 20px 22px;display:flex;flex-direction:column;align-items:flex-start}
+.ad-hero__wordmark{font-family:Cairo,sans-serif;direction:ltr;text-align:left;font-size:9.5px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:rgba(252,251,248,.66)}
+.ad-hero__name{font-family:Amiri,serif;font-weight:700;font-size:clamp(36px,9vw,46px);line-height:1.18;letter-spacing:-.4px;margin:6px 0 0;color:#FCFBF8}
+.ad-hero__support{font-family:Cairo,sans-serif;font-size:12.5px;line-height:1.85;color:rgba(252,251,248,.76);margin:9px 0 0;max-width:32ch;text-wrap:balance}
+.ad-hero__cta{margin-top:15px;display:inline-flex;align-items:center;gap:8px;background:#FCFBF8;color:#111527;
+  font-family:Cairo,sans-serif;font-size:13px;font-weight:800;border-radius:999px;padding:11px 18px;
+  box-shadow:0 14px 28px rgba(4,6,24,.4)}
+.ad-hero__cta svg{width:15px;height:15px;flex:none}
+.ad-hero__cta:active{transform:translateY(1px)}
+@media (min-width:720px){
+  .ad-hero{grid-template-columns:1.06fr .94fr;align-items:stretch}
+  .ad-hero__art{order:0;aspect-ratio:auto;height:100%;min-height:250px}
+  .ad-hero__copy{padding:26px 28px 26px 10px;justify-content:center}
+  .ad-hero__name{font-size:52px;margin-top:8px}
+  .ad-hero__support{font-size:13.5px;max-width:34ch}
+  .ad-hero__art svg{transform:scale(1.16)}
+}

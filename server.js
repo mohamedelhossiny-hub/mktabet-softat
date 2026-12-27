@@ -131,7 +131,8 @@ function publicFile(f) {
     attrs: f.attrs || null,
     featured: !!f.featured,
     demo: !!f.demo,
-    href: f.href || ''
+    href: f.href || '',
+    via: f.via || ''
   };
 }
 
@@ -368,6 +369,7 @@ const server = http.createServer((req, res) => {
         stored: null,
         original: p.filename || '',
         href: String(p.href).trim(),
+        ...(p.via ? { via: String(p.via).slice(0, 20) } : {}),
         ...(p.attrs && typeof p.attrs === 'object' && (p.attrs.ram || p.attrs.wifi)
           ? { attrs: { ...(p.attrs.ram ? { ram: String(p.attrs.ram) } : {}), ...(p.attrs.wifi ? { wifi: String(p.attrs.wifi) } : {}) } }
           : {}),
@@ -458,6 +460,7 @@ const server = http.createServer((req, res) => {
       db = readDB();
       const f = db.files.find((x) => x.id === p.id);
       if (!f) return sendJSON(res, 404, { ok: false, error: 'الملف غير موجود' });
+      if (typeof p.via === 'string') f.via = p.via.trim().slice(0, 20);
       if (typeof p.href === 'string') {
         const h = p.href.trim();
         if (h && !/^https?:\/\//i.test(h)) return sendJSON(res, 400, { ok: false, error: 'الرابط لازم يبدأ بـ http' });

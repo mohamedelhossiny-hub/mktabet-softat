@@ -476,7 +476,7 @@ function renderAttrFields() {
   if (!attrs.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
   box.style.display = 'grid';
   box.innerHTML = attrs.map((a) => `<div class="field"><label>${esc(a.label)}</label>
-    <select data-attr="${a.key}">${(a.options || []).map((o) => `<option value="${esc(o.v)}">${esc(o.label)}</option>`).join('')}</select>
+    <select data-attr="${a.key}"><option value="">غير محدد</option>${(a.options || []).map((o) => `<option value="${esc(o.v)}">${esc(o.label)}</option>`).join('')}</select>
   </div>`).join('');
 }
 

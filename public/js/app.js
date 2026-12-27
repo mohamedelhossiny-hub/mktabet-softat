@@ -502,6 +502,7 @@ function viewAdmin() {
   <section class="blk">
     <h3>رفع ملف جديد</h3>
     <form id="upform">
+      <div class="field"><label>عنوان الملف</label><input id="title" placeholder="اكتب عنوان الملف زي ما تحب يظهر في الموقع"></div>
       <div class="field"><label>الماركة</label>
         <select id="brandsel">${state.brands.map((b) => `<option value="${b.id}">${esc(b.ar)} · ${esc(b.en)}</option>`).join('')}<option value="__new">+ ماركة جديدة</option></select>
       </div>
@@ -685,6 +686,7 @@ function uploadFile(e) {
     type: $('#type').value,
     version: $('#version').value.trim(),
     date: $('#date').value,
+    title: ($('#title') ? $('#title').value.trim() : ''),
     notes: $('#notes').value.trim(),
     attrs: (() => {
       const o = {};

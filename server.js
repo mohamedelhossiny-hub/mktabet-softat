@@ -295,6 +295,35 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (pathname === '/api/admin/update' && method === 'POST') {
+    if (!authOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 16384) req.destroy(); });
+    req.on('end', () => {
+      let p = null;
+      try { p = JSON.parse(body || '{}'); } catch (_) {}
+      if (!p || !p.id) return sendJSON(res, 400, { ok: false, error: 'معرف الملف مطلوب' });
+      db = readDB();
+      const f = db.files.find((x) => x.id === p.id);
+      if (!f) return sendJSON(res, 404, { ok: false, error: 'الملف غير موجود' });
+      for (const k of ['title', 'version', 'date', 'notes', 'model']) {
+        if (typeof p[k] === 'string') f[k] = p[k].trim();
+      }
+      if (p.type === 'software' || p.type === 'channels') f.type = p.type;
+      if (p.attrs && typeof p.attrs === 'object') {
+        const a = {};
+        for (const k of ['ram', 'wifi']) {
+          const v = String(p.attrs[k] || '').trim().slice(0, 24);
+          if (v) a[k] = v;
+        }
+        if (Object.keys(a).length) f.attrs = a; else delete f.attrs;
+      }
+      save();
+      return sendJSON(res, 200, { ok: true, file: publicFile(f) });
+    });
+    return;
+  }
+
   if (pathname === '/api/admin/delete' && method === 'POST') {
     if (!authOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
     let body = '';

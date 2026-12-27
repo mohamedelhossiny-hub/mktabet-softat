@@ -325,6 +325,63 @@ const server = http.createServer((req, res) => {
     return sendJSON(res, 200, { ok: true, deleted: n, freedBytes: freed });
   }
 
+  // create a catalog row for a file whose bytes live elsewhere (external href, no local copy)
+  if (pathname === '/api/admin/add-external' && method === 'POST') {
+    if (!uploadAuthOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 16384) req.destroy(); });
+    req.on('end', () => {
+      let p = null;
+      try { p = JSON.parse(body || '{}'); } catch (_) {}
+      if (!p || !p.model || !p.href || !/^https?:\/\//i.test(p.href)) {
+        return sendJSON(res, 400, { ok: false, error: 'الموديل والرابط مطلوبين' });
+      }
+      db = readDB();
+      let brandId = String(p.brand || '').trim();
+      if (!brandId) brandId = slugify(p.brandEn || p.brandAr || 'other') || 'other';
+      if (!brandById(brandId)) {
+        db.brands.push({
+          id: brandId,
+          ar: (p.brandAr || p.brand || brandId).trim(),
+          en: (p.brandEn || brandId).trim(),
+          tagline: '',
+          color: '#00D3A7',
+          order: 99
+        });
+      }
+      const brandObj = brandById(brandId);
+      const type = p.type === 'channels' ? 'channels' : p.type === 'tools' ? 'tools' : 'software';
+      const typeAr = type === 'channels' ? 'ملف قنوات' : type === 'tools' ? 'برامج' : 'سوفت';
+      const stamp = Date.now();
+      const entry = {
+        id: slugify(`${brandId}-${p.model}-${type}-${stamp}`),
+        brand: brandId,
+        model: String(p.model).trim(),
+        type,
+        title: (p.title || '').trim() || `${typeAr} ${brandObj.ar} ${p.model}`,
+        version: (p.version || '').trim(),
+        date: (p.date || new Date().toISOString().slice(0, 10)).slice(0, 10),
+        size: Number(p.size) || 0,
+        notes: (p.notes || '').trim(),
+        downloads: 0,
+        daily: {},
+        stored: null,
+        original: p.filename || '',
+        href: String(p.href).trim(),
+        ...(p.attrs && typeof p.attrs === 'object' && (p.attrs.ram || p.attrs.wifi)
+          ? { attrs: { ...(p.attrs.ram ? { ram: String(p.attrs.ram) } : {}), ...(p.attrs.wifi ? { wifi: String(p.attrs.wifi) } : {}) } }
+          : {}),
+        ...(p.source ? { source: String(p.source).slice(0, 300) } : {})
+      };
+      db.files.unshift(entry);
+      if (!Array.isArray(brandObj.models)) brandObj.models = [];
+      if (!brandObj.models.includes(entry.model)) brandObj.models.push(entry.model);
+      save();
+      return sendJSON(res, 200, { ok: true, file: publicFile(entry) });
+    });
+    return;
+  }
+
   // remove upload files that no catalog row references (leftovers from failed writes)
   if (pathname === '/api/admin/cleanup' && method === 'POST') {
     if (!uploadAuthOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });

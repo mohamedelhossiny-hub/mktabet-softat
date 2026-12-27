@@ -133,11 +133,13 @@ function publicFile(f) {
 
 function catalog() {
   const files = db.files.map(publicFile);
-  const brands = db.brands
+  // allBrands carries the whole taxonomy (for the admin), brands only what has files.
+  const allBrands = db.brands
     .slice()
     .sort((a, b) => (a.order || 0) - (b.order || 0))
     .map((b) => {
       const mine = files.filter((f) => f.brand === b.id);
+      const fileModels = [...new Set(mine.map((f) => f.model).filter(Boolean))];
       return {
         id: b.id,
         ar: b.ar,
@@ -146,17 +148,19 @@ function catalog() {
         color: b.color || '#00D3A7',
         attrs: Array.isArray(b.attrs) ? b.attrs : [],
         count: mine.length,
-        models: [...new Set([...(Array.isArray(b.models) ? b.models : []), ...mine.map((f) => f.model)])],
+        models: fileModels,
+        allModels: [...new Set([...(Array.isArray(b.models) ? b.models : []), ...fileModels])],
         downloads: mine.reduce((s, f) => s + f.downloads, 0)
       };
     });
+  const brands = allBrands.filter((b) => b.count > 0);
   const stats = {
     files: files.length,
     brands: brands.length,
-    models: brands.reduce((sum, b) => sum + b.models.length, 0),
+    models: allBrands.reduce((sum, b) => sum + b.models.length, 0),
     downloads: files.reduce((s, f) => s + f.downloads, 0)
   };
-  return { brands, files, stats, site: db.site || {} };
+  return { brands, allBrands, files, stats, site: db.site || {} };
 }
 
 function authOK(req) {

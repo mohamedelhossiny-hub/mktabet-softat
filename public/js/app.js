@@ -26,7 +26,7 @@ const shortDate = (s) => {
   return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0');
 };
 const typeAr = (t) => (t === 'channels' ? 'ملف قنوات' : 'سوفت');
-const brandOf = (id) => state.brands.find((b) => b.id === id) || { id, ar: id, en: id };
+const brandOf = (id) => (state.allBrands || state.brands).find((b) => b.id === id) || state.brands.find((b) => b.id === id) || { id, ar: id, en: id };
 const byId = (id) => state.files.find((f) => f.id === id);
 
 function attrGroups() {
@@ -63,6 +63,7 @@ async function loadCatalog() {
   const r = await fetch('/api/catalog', { cache: 'no-store' });
   const data = await r.json();
   state.brands = data.brands;
+  state.allBrands = data.allBrands || data.brands;
   state.files = data.files;
   state.stats = data.stats;
 }
@@ -510,7 +511,7 @@ function viewAdmin() {
     <form id="upform">
       <div class="field"><label>عنوان الملف</label><input id="title" placeholder="اكتب عنوان الملف زي ما تحب يظهر في الموقع"></div>
       <div class="field"><label>الماركة</label>
-        <select id="brandsel">${state.brands.map((b) => `<option value="${b.id}">${esc(b.ar)} · ${esc(b.en)}</option>`).join('')}<option value="__new">+ ماركة جديدة</option></select>
+        <select id="brandsel">${(state.allBrands || state.brands).map((b) => `<option value="${b.id}">${esc(b.ar)} · ${esc(b.en)}</option>`).join('')}<option value="__new">+ ماركة جديدة</option></select>
       </div>
       <div class="grid2" id="newbrand" style="display:none">
         <div class="field"><label>اسم الماركة بالعربي</label><input id="brandAr" placeholder="مثال: سيناتور"></div>

@@ -1067,7 +1067,8 @@ function viewAdmin() {
     <p class="deck">الصفحة دي للإدارة. منها ترفع سوفت أو ملف قنوات جديد، وتشوف التحميلات، وتمسح أي ملف.</p>
     <section class="blk">
       <h3>تسجيل الدخول</h3>
-      <div class="field"><label for="pass">كلمة السر</label><input id="pass" type="password" placeholder="••••••••" autocomplete="current-password"></div>
+      <div class="field"><label for="user">اسم المستخدم</label><input id="user" type="text" placeholder="mohamed" autocomplete="username" dir="ltr"></div>
+      <div class="field"><label for="pass">كلمة السر</label><input id="pass" type="password" placeholder="••••••••" autocomplete="current-password" dir="ltr"></div>
       <button class="btn ink" id="loginbtn">دخول</button>
     </section>`;
   }
@@ -1083,6 +1084,13 @@ function viewAdmin() {
     <div><b>${fmt(state.stats.brands)}</b><span>ماركة</span></div>
     <div><b>${fmt(state.stats.models)}</b><span>موديل</span></div>
   </div>
+
+  <section class="blk" id="pwblk">
+    <h3>تغيير كلمة السر</h3>
+    <div class="field"><label for="pwcur">كلمة السر الحالية</label><input id="pwcur" type="password" autocomplete="current-password" dir="ltr"></div>
+    <div class="field"><label for="pwnew">كلمة السر الجديدة</label><input id="pwnew" type="password" autocomplete="new-password" dir="ltr"><span class="hint">10 حروف على الأقل</span></div>
+    <button class="btn ink" id="pwbtn" type="button">حفظ كلمة السر</button>
+  </section>
 
   <section class="blk">
     <h3>رفع ملف جديد</h3>
@@ -1452,14 +1460,25 @@ function afterRender(parts) {
     }));
     setTimeout(() => q.focus({ preventScroll: true }), 120);
   }
+  const pwbtn = $('#pwbtn');
+  if (pwbtn) {
+    pwbtn.addEventListener('click', async () => {
+      const current = $('#pwcur').value, next = $('#pwnew').value;
+      const r = await fetch('/api/admin/password', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-token': state.token }, body: JSON.stringify({ current, next }) });
+      const d = await r.json();
+      toast(d.ok ? 'اتغيرت' : (d.error || 'مش عارف أغيّرها'));
+      if (d.ok) { $('#pwcur').value = ''; $('#pwnew').value = ''; }
+    });
+  }
   const login = $('#loginbtn');
   if (login) {
     const go = async () => {
       const password = $('#pass').value;
-      const r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
+      const username = ($('#user') ? $('#user').value : '').trim();
+      const r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
       const d = await r.json();
       if (d.ok) { state.token = d.token; sessionStorage.setItem('sofa_token', d.token); toast('تم الدخول'); route(); }
-      else toast('كلمة السر غير صحيحة');
+      else toast(d.error || 'اسم المستخدم أو كلمة السر مش صح');
     };
     login.addEventListener('click', go);
     $('#pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });

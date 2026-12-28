@@ -222,6 +222,17 @@ function hashAdminPassword(pw) {
   return 'scrypt$' + salt + '$' + key;
 }
 
+function checkPasswordFor(u, pw) {
+  if (!u || !pw) return false;
+  const stored = String(u.hash || '');
+  if (!stored.startsWith('scrypt$')) return false;
+  const [, salt, key] = stored.split('$');
+  const test = crypto.scryptSync(String(pw), salt, 32).toString('hex');
+  const a = Buffer.from(key, 'hex');
+  const b = Buffer.from(test, 'hex');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 function checkAdminPassword(pw) {
   if (!pw) return false;
   const stored = (db.site && db.site.adminPasswordHash) || '';
@@ -235,11 +246,46 @@ function checkAdminPassword(pw) {
   return String(pw) === ADMIN_PASSWORD;
 }
 
+/* ---- personal accounts: username + password, sessions, rate limit ---- */
+const LOGIN_FAILS = new Map();
+function loginBlocked(ip) {
+  const r = LOGIN_FAILS.get(ip);
+  return Boolean(r && r.until && r.until > Date.now());
+}
+function noteLoginFail(ip) {
+  const r = LOGIN_FAILS.get(ip) || { n: 0, until: 0 };
+  r.n += 1;
+  if (r.n >= 5) { r.until = Date.now() + 15 * 60 * 1000; r.n = 0; }
+  LOGIN_FAILS.set(ip, r);
+}
+function userByName(name) {
+  const key = String(name || '').trim().toLowerCase();
+  if (!key) return null;
+  const list = (db.site && db.site.users) || [];
+  return list.find((u) => u.u === key) || null;
+}
+function makeSession(user) {
+  db = readDB();
+  db.site = db.site || {};
+  const now = Date.now();
+  db.site.sessions = (db.site.sessions || []).filter((x) => x.exp > now).slice(-20);
+  const token = crypto.randomBytes(24).toString('hex');
+  db.site.sessions.push({ t: token, u: user, exp: now + 30 * 24 * 3600 * 1000 });
+  writeDB(db);
+  return token;
+}
+function personFromToken(token) {
+  if (!token) return null;
+  const list = (db.site && db.site.sessions) || [];
+  const hit = list.find((x) => x.t === token && x.exp > Date.now());
+  return hit ? hit.u : null;
+}
 function authOK(req) {
   const token = req.headers['x-admin-token'] || '';
   if (!token) return false;
   db = readDB();
-  return checkAdminPassword(token);
+  if (personFromToken(token)) return true;     // a signed-in person
+  return checkAdminPassword(token);            // the maintenance credential
 }
 
 // uploads may authenticate with the scoped upload token; nothing else may
@@ -1394,11 +1440,67 @@ const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', (c) => { body += c; if (body.length > 4096) req.destroy(); });
     req.on('end', () => {
-      let pass = '';
-      try { pass = JSON.parse(body || '{}').password || ''; } catch (_) {}
+      let pass = '', user = '';
+      try { const j = JSON.parse(body || '{}'); pass = j.password || ''; user = j.username || ''; } catch (_) {}
+      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+      if (loginBlocked(ip)) return sendJSON(res, 429, { ok: false, error: 'محاولات كتير، جرّب تاني بعد ربع ساعة' });
       db = readDB();
-      if (checkAdminPassword(pass)) return sendJSON(res, 200, { ok: true, token: pass });
-      return sendJSON(res, 401, { ok: false, error: 'كلمة السر غير صحيحة' });
+      if (user) {
+        const u = userByName(user);
+        const ok = u ? checkPasswordFor(u, pass) : false;
+        if (!ok) { noteLoginFail(ip); return sendJSON(res, 401, { ok: false, error: 'اسم المستخدم أو كلمة السر مش صح' }); }
+        LOGIN_FAILS.delete(ip);
+        return sendJSON(res, 200, { ok: true, token: makeSession(u.u), user: u.u });
+      }
+      if (checkAdminPassword(pass)) { LOGIN_FAILS.delete(ip); return sendJSON(res, 200, { ok: true, token: pass }); }
+      noteLoginFail(ip);
+      return sendJSON(res, 401, { ok: false, error: 'اسم المستخدم أو كلمة السر مش صح' });
+    });
+    return;
+  }
+
+  // create or replace a person's login (admin only)
+  if (pathname === '/api/admin/user' && method === 'POST') {
+    if (!authOK(req)) return sendJSON(res, 401, { ok: false });
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 8192) req.destroy(); });
+    req.on('end', () => {
+      let j = {};
+      try { j = JSON.parse(body || '{}'); } catch (_) {}
+      const name = String(j.username || '').trim().toLowerCase();
+      const hash = String(j.hash || '');
+      if (!/^[a-z0-9._-]{3,32}$/.test(name) || !hash.startsWith('scrypt$')) return sendJSON(res, 400, { ok: false, error: 'بيانات ناقصة' });
+      db = readDB();
+      db.site = db.site || {};
+      const list = db.site.users || (db.site.users = []);
+      const i = list.findIndex((u) => u.u === name);
+      const row = { u: name, hash, created: new Date().toISOString() };
+      if (i === -1) list.push(row); else list[i] = Object.assign({}, list[i], row);
+      writeDB(db);
+      return sendJSON(res, 200, { ok: true, user: name });
+    });
+    return;
+  }
+
+  // a signed-in person changes their own password
+  if (pathname === '/api/admin/password' && method === 'POST') {
+    const token = req.headers['x-admin-token'] || '';
+    const who = personFromToken(token);
+    if (!who) return sendJSON(res, 401, { ok: false, error: 'سجّل الدخول الأول' });
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 4096) req.destroy(); });
+    req.on('end', () => {
+      let j = {};
+      try { j = JSON.parse(body || '{}'); } catch (_) {}
+      const cur = String(j.current || ''), next = String(j.next || '');
+      if (next.length < 10) return sendJSON(res, 400, { ok: false, error: 'كلمة السر الجديدة 10 حروف على الأقل' });
+      db = readDB();
+      const u = userByName(who);
+      if (!u || !checkPasswordFor(u, cur)) return sendJSON(res, 401, { ok: false, error: 'كلمة السر الحالية مش صح' });
+      u.hash = hashAdminPassword(next);
+      db.site.sessions = (db.site.sessions || []).filter((x) => x.t === token);
+      writeDB(db);
+      return sendJSON(res, 200, { ok: true });
     });
     return;
   }

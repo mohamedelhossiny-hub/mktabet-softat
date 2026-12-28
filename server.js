@@ -581,8 +581,6 @@ function sitemapXml() {
   }
   push(SITE_URL + '/offline/2507l', '', 'weekly', '0.8');
   push(SITE_URL + '/en/offline/2507l', '', 'weekly', '0.5');
-  push(SITE_URL + '/support', '', 'monthly', '0.6');
-  push(SITE_URL + '/en/support', '', 'monthly', '0.4');
   push(SITE_URL + '/1506', '', 'weekly', '0.9');
   push(SITE_URL + '/en/1506', '', 'weekly', '0.5');
   push(SITE_URL + '/nilesat', '', 'weekly', '0.9');
@@ -635,7 +633,7 @@ function bodyHome(d, isEn) {
      ['/type/tools', isEn ? 'Tools' : 'برامج'], ['/loaders', isEn ? 'Loaders' : 'لودرات'], ['/offline', isEn ? 'Offline' : 'أوفلاين'],
      ['/new', isEn ? 'Newest' : 'أحدث الملفات'], ['/top', isEn ? 'Most downloaded' : 'الأكثر تحميلًا']]
       .map((x) => '<li><a href="' + (isEn ? '/en' + x[0] : x[0]) + '">' + xh(x[1]) + '</a></li>').join('') + '</ul>' +
-    '<footer><a href="' + (isEn ? '/en/support' : '/support') + '">' + (isEn ? 'Support the library' : 'دعم المكتبة') + '</a> · <a href="/privacy">' + (isEn ? 'Privacy' : 'سياسة الخصوصية') + '</a> · <a href="/contact">' + (isEn ? 'Contact' : 'اتصل بنا') + '</a>'
+    '<footer><a href="/privacy">' + (isEn ? 'Privacy' : 'سياسة الخصوصية') + '</a> · <a href="/contact">' + (isEn ? 'Contact' : 'اتصل بنا') + '</a>'
     + ' · <a href="' + (isEn ? '/en/guide/channels' : '/guide/channels') + '">' + (isEn ? 'Install guides' : 'أدلة التركيب') + '</a>'
     + ' · <a href="' + CHANNELS[0] + '" target="_blank" rel="noopener">' + (isEn ? 'Telegram channel' : 'قناة تيليجرام') + '</a>'
     + ' · <a href="' + CHANNELS[1] + '" target="_blank" rel="noopener">' + (isEn ? 'WhatsApp channel' : 'قناة واتساب') + '</a>'
@@ -717,7 +715,7 @@ function seoRoute(req, res, pathname) {
   if (isEn) pathname = pathname.slice(3) || '/';
 
   if (pathname === '/robots.txt') {
-    const body = ['User-agent: *', 'Allow: /', 'Disallow: /api/\nDisallow: /s-', 'Disallow: /download/', 'Disallow: /admin', '', 'Sitemap: ' + SITE_URL + '/sitemap.xml', ''].join('\n');
+    const body = ['User-agent: *', 'Allow: /', 'Disallow: /api/\nDisallow: /s-', 'Disallow: /download/', 'Disallow: /admin\nDisallow: /support\nDisallow: /en/support', '', 'Sitemap: ' + SITE_URL + '/sitemap.xml', ''].join('\n');
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
     res.end(body);
     return true;
@@ -824,7 +822,7 @@ function seoRoute(req, res, pathname) {
       desc: isEn ? 'Keep the library running: a cup of tea, a coffee or a pack of cigarettes, 10, 25 or 50 EGP.'
                   : 'ادعم مكتبة سوفتات: كوباية شاي أو قهوة أو علبة سجائر، ١٠ أو ٢٥ أو ٥٠ جنيه.',
       canonical: isEn ? enUrl : arUrl,
-      altAr: arUrl, altEn: enUrl, lang: isEn ? 'en' : 'ar',
+      altAr: arUrl, altEn: enUrl, lang: isEn ? 'en' : 'ar', noindex: true,
       jsonld: { '@context': 'https://schema.org', '@type': 'WebPage', name: isEn ? 'Support the library' : 'دعم المكتبة', url: isEn ? enUrl : arUrl, inLanguage: isEn ? 'en' : 'ar', isPartOf: siteLd(), publisher: orgLd() }
     }), isEn ? 'en' : 'ar', supportHtml(isEn));
     return true;

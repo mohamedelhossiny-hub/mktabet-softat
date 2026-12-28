@@ -312,6 +312,10 @@ function sitemapXml() {
     out.push('<url><loc>' + xh(loc) + '</loc>' + (lastmod ? '<lastmod>' + xh(lastmod) + '</lastmod>' : '') + (cf ? '<changefreq>' + cf + '</changefreq>' : '') + (pr ? '<priority>' + pr + '</priority>' : '') + '</url>');
   };
   push(SITE_URL + '/', newest, 'daily', '1.0');
+  push(SITE_URL + '/privacy', '', 'monthly', '0.3');
+  push(SITE_URL + '/contact', '', 'monthly', '0.3');
+  push(SITE_URL + '/en/privacy', '', 'monthly', '0.3');
+  push(SITE_URL + '/en/contact', '', 'monthly', '0.3');
   for (const b of d.brands) {
     if (!byBrand.has(b.id)) continue;
     push(SITE_URL + '/brand/' + encodeURIComponent(b.id), byBrand.get(b.id), 'daily', '0.8');

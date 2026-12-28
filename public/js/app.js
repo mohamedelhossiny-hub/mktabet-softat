@@ -367,7 +367,7 @@ function mountAds() { /* الوحدات بقت في iframe معزول، مش م�
 function footer() {
   return `<footer class="foot">
     <span class="fname">مكتبة سوفتات</span><span class="fen">MKTABETSOFTAT</span>
-    <div class="foot-links"><a href="#/brands">الأقسام</a><a href="#/new">أحدث الملفات</a><a href="#/top">الأكثر تحميلًا</a><a href="#/search">بحث</a><a href="#/account">حسابي</a><a href="#/admin">لوحة التحكم</a></div>
+    <div class="foot-links"><a href="#/brands">الأقسام</a><a href="#/new">أحدث الملفات</a><a href="#/top">الأكثر تحميلًا</a><a href="#/search">بحث</a><a href="#/account">حسابي</a><a href="#/privacy">سياسة الخصوصية</a><a href="#/contact">اتصل بنا</a><a href="#/admin">لوحة التحكم</a></div>
     <div>© ${new Date().getFullYear()} مكتبة سوفتات · كل الحقوق محفوظة</div>
     <div class="fine">تقدر تضيف الموقع على شاشة موبايلك من قائمة المتصفح: إضافة إلى الشاشة الرئيسية.</div>
   </footer>`;
@@ -665,6 +665,105 @@ function favButton(f) {
   return `<button class="sharebtn favbtn${on ? ' on' : ''}" type="button" id="favbtn" data-id="${esc(f.id)}" aria-pressed="${on}"><svg aria-hidden="true"><use href="#i-star"/></svg><span>${label}</span></button>`;
 }
 
+
+/* --------------------------- صفحات قانونية ------------------------------ */
+const LEGAL_MAIL = 'mohamedelhossiney5@gmail.com';
+const legalPage = (title, sub, body) => `<div class="kicker">${sub}</div>
+  <h1>${title}</h1>
+  <section class="blk legal">${body}</section>`;
+
+function viewPrivacy() {
+  if (isEN()) return legalPage('Privacy policy', 'Mktabet Softat', `
+    <p class="fine">Last updated: 28 December 2026</p>
+    <h2>Who we are</h2>
+    <p>Mktabet Softat is an Arabic site that indexes and hosts firmware and channel files for satellite receivers. The site does not ask visitors to create an account and does not ask for personal data to download any file.</p>
+    <h2>Data we collect</h2>
+    <ul>
+      <li>Automatic technical data: IP address, device and browser type, operating system, the pages you visited, the file you downloaded and the time of the visit. This is used for visit statistics and to protect the site from automated downloading.</li>
+      <li>We do not collect names, phone numbers or payment data from visitors.</li>
+    </ul>
+    <h2>Cookies and third-party advertising</h2>
+    <ul>
+      <li>The site uses cookies that are necessary to run the pages and to remember the chosen language (Arabic or English).</li>
+      <li>We use external advertising networks to show the ads that fund the site. Those networks may set cookies, pixels or similar identifiers on your browser and read your IP address and device type in order to measure ad performance and show relevant ads. We do not control those files and do not hold their data.</li>
+      <li>You can disable or delete cookies from your browser settings and the site will remain usable.</li>
+    </ul>
+    <h2>How we use data</h2>
+    <p>Running and improving the site, measuring visits and downloads, preventing abuse and automated downloading, and answering messages sent to us.</p>
+    <h2>Sharing data</h2>
+    <p>We do not sell visitor data and do not share it except with the technical providers that run the site and its advertising, or where a competent legal authority requires it.</p>
+    <h2>Your rights</h2>
+    <p>You can email us at the address below to request access to your technical data, its deletion, or to object to its use. We will reply within a reasonable period.</p>
+    <h2>Children</h2>
+    <p>The site is not directed at anyone under 13 and we do not knowingly collect their data.</p>
+    <h2>Changes to this policy</h2>
+    <p>We may update this page when our advertising or services change. The last-updated date appears at the top of the page.</p>
+    <h2>Contact</h2>
+    <p>For any privacy question or about a file published on the site: <a href="mailto:${LEGAL_MAIL}">${LEGAL_MAIL}</a></p>`);
+  return legalPage('سياسة الخصوصية', 'مكتبة سوفتات', `
+    <p class="fine">آخر تحديث: 28 ديسمبر 2026</p>
+    <h2>من نحن</h2>
+    <p>«مكتبة سوفتات» موقع عربي لفهرسة وتحميل سوفتات أجهزة استقبال القنوات (الرسيفرات) وملفات القنوات. الموقع لا يطلب من الزائر تسجيل حساب ولا يطلب بيانات شخصية لتحميل أي ملف.</p>
+    <h2>البيانات التي نجمعها</h2>
+    <ul>
+      <li>بيانات تقنية تلقائية: عنوان IP، نوع الجهاز والمتصفح، نظام التشغيل، الصفحات التي زرتها، الملف الذي حمّلته، ووقت الزيارة. تُستخدم لإحصاءات الزيارات وحماية الموقع من التحميل الآلي.</li>
+      <li>لا نجمع أسماء ولا أرقام هواتف ولا بيانات دفع من الزوار.</li>
+    </ul>
+    <h2>الكوكيز وإعلانات الطرف الثالث</h2>
+    <ul>
+      <li>يستخدم الموقع كوكيز ضرورية لتشغيل الصفحات وتذكّر اللغة المختارة (عربي/إنجليزي).</li>
+      <li>نستعين بشبكات إعلانية خارجية لعرض الإعلانات التي تمول الموقع. هذه الشبكات قد تضع كوكيز أو بيكسل أو معرفات مشابهة على متصفحك، وتقرأ عنوان IP ونوع الجهاز، وذلك لقياس أداء الإعلانات وعرض إعلانات مناسبة. لا نتحكم في هذه الملفات ولا نملك بياناتها.</li>
+      <li>يمكنك تعطيل الكوكيز أو حذفها من إعدادات متصفحك، وسيبقى الموقع قابلًا للاستخدام.</li>
+    </ul>
+    <h2>استخدام البيانات</h2>
+    <p>تشغيل الموقع وتحسينه، قياس عدد الزيارات والتحميلات، منع الغش والتحميل الآلي، والرد على رسائل التواصل.</p>
+    <h2>مشاركة البيانات</h2>
+    <p>لا نبيع بيانات الزوار ولا نشاركها إلا مع مزوّدي الخدمات التقنية الذين يشغّلون الموقع والإعلانات، أو إذا طلبت ذلك جهة قانونية مختصة.</p>
+    <h2>حقوقك</h2>
+    <p>يمكنك مراسلتنا على البريد أدناه لطلب الاطلاع على بياناتك التقنية أو حذفها أو الاعتراض على استخدامها، وسنرد خلال مدة معقولة.</p>
+    <h2>الأطفال</h2>
+    <p>الموقع غير موجّه لمن هم دون 13 عامًا، ولا نجمع بياناتهم عن قصد.</p>
+    <h2>تعديلات السياسة</h2>
+    <p>قد نحدّث هذه الصفحة عند تغيير الإعلانات أو الخدمات، ويظهر تاريخ آخر تحديث في أعلى الصفحة.</p>
+    <h2>التواصل</h2>
+    <p>لأي سؤال عن الخصوصية أو عن ملف منشور على الموقع: <a href="mailto:${LEGAL_MAIL}">${LEGAL_MAIL}</a></p>`);
+}
+
+function viewContact() {
+  if (isEN()) return legalPage('Contact us', 'Mktabet Softat', `
+    <p>Mktabet Softat is an Arabic site that indexes receiver firmware and channel files. To reach us:</p>
+    <ul>
+      <li>Email: <a href="mailto:${LEGAL_MAIL}">${LEGAL_MAIL}</a></li>
+      <li>Reply time: one to three working days.</li>
+    </ul>
+    <h2>Reporting a file that belongs to you</h2>
+    <p>If you own the rights to a file published on the site and want it removed, email us at the address above and include:</p>
+    <ol>
+      <li>The file name and the link to its page on the site.</li>
+      <li>The name of the rights holder or company.</li>
+      <li>Evidence of your ownership or authorisation (the official page link or official correspondence).</li>
+    </ol>
+    <p>We review the request and remove the file or replace the link with an official source shortly after verification.</p>
+    <h2>Advertising on the site</h2>
+    <p>For advertising space (banner or sponsorship), email the same address with your business name and the type of ad.</p>`);
+  return legalPage('اتصل بنا', 'مكتبة سوفتات', `
+    <p>«مكتبة سوفتات» موقع عربي لفهرسة سوفتات الرسيفرات وملفات القنوات. للتواصل معنا:</p>
+    <ul>
+      <li>البريد الإلكتروني: <a href="mailto:${LEGAL_MAIL}">${LEGAL_MAIL}</a></li>
+      <li>مدة الرد: من يوم إلى ثلاثة أيام عمل.</li>
+    </ul>
+    <h2>للإبلاغ عن ملف يخصك</h2>
+    <p>إذا كنت مالك حقوق ملف منشور على الموقع وتريد إزالته، راسلنا من البريد أعلاه واذكر:</p>
+    <ol>
+      <li>اسم الملف ورابط صفحته على الموقع.</li>
+      <li>اسم الجهة أو الشركة صاحبة الحق.</li>
+      <li>ما يثبت ملكيتك أو تفويضك (رابط الصفحة الرسمية أو مراسلة رسمية).</li>
+    </ol>
+    <p>نراجع الطلب ونزيل الملف أو نستبدل الرابط بمصدر رسمي خلال مدة قصيرة من التحقق.</p>
+    <h2>للإعلان على الموقع</h2>
+    <p>للاستفسار عن المساحات الإعلانية (بانر أو رعاية) راسلنا على نفس البريد مع اسم النشاط ونوع الإعلان.</p>`);
+}
+
 function viewAccount() {
   const me = state.me;
   if (!me) {
@@ -877,7 +976,7 @@ function currentPath() {
   const hsh = location.hash.replace(/^#/, '');
   if (hsh) return hsh;
   const p = (location.pathname.replace(/^\/en(?=\/|$)/, '').replace(/\/+$/, '')) || '/';
-  if (/^\/(brand|f)\/[^/]+$/.test(p) || p === '/search') return p + location.search;
+  if (/^\/(brand|f)\/[^/]+$/.test(p) || p === '/search' || p === '/privacy' || p === '/contact') return p + location.search;
   return '/';
 }
 
@@ -918,6 +1017,8 @@ function route() {
   else if (parts[0] === 'search') { html = viewSearch(); nav = 'search'; }
   else if (parts[0] === 'admin') { html = viewAdmin(); nav = 'admin'; }
   else if (parts[0] === 'account') { html = viewAccount(); }
+  else if (parts[0] === 'privacy') { html = viewPrivacy(); }
+  else if (parts[0] === 'contact') { html = viewContact(); }
   else if (parts[0] === 'new') { html = viewList('new'); }
   else if (parts[0] === 'top') { html = viewList('top'); }
   else if (parts[0] === 'type' && parts[1] === 'channels') { html = viewList('channels'); }
@@ -952,6 +1053,8 @@ function titleFor(parts) {
   if (parts[0] === 'loaders') return 'لودرات · ' + SITE;
   if (parts[0] === 'offline') return 'أوفلاين · ' + SITE;
   if (parts[0] === 'account') return 'حسابي · ' + SITE;
+  if (parts[0] === 'privacy') return (isEN() ? 'Privacy policy' : 'سياسة الخصوصية') + ' · ' + SITE;
+  if (parts[0] === 'contact') return (isEN() ? 'Contact us' : 'اتصل بنا') + ' · ' + SITE;
   return SITE;
 }
 

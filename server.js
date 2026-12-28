@@ -957,8 +957,19 @@ const server = http.createServer((req, res) => {
       keep.push(f);
     }
     db.files = keep;
+    // second pass: rows that ended up with the same id (slug collisions) — keep the last, drop the rest
+    const seenIds = new Set();
+    const keep2 = [];
+    let dupIds = 0;
+    for (let i = db.files.length - 1; i >= 0; i--) {
+      const f = db.files[i];
+      if (seenIds.has(f.id)) { dupIds += 1; continue; }
+      seenIds.add(f.id);
+      keep2.unshift(f);
+    }
+    db.files = keep2;
     save();
-    return sendJSON(res, 200, { ok: true, removed, left: db.files.length });
+    return sendJSON(res, 200, { ok: true, removed, removedDupIds: dupIds, left: db.files.length });
   }
 
   // remove upload files that no catalog row references (leftovers from failed writes)

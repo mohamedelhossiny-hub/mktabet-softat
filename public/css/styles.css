@@ -336,3 +336,7 @@ h1 em{font-style:normal;color:var(--accent)}
 .metagrid .lrow span{font-size:11px;color:var(--muted)}
 .lbtn{display:inline-flex;align-items:center;gap:6px;font-family:Cairo,sans-serif;font-size:12px;font-weight:700;color:#fff;background:var(--accent,#2a2f9e);padding:7px 14px;border-radius:9px;text-decoration:none}
 .lbtn:active{transform:translateY(1px)}
+
+.langtoggle{font-family:Cairo,sans-serif;font-size:10.5px;font-weight:700;letter-spacing:.06em;min-width:34px;padding:0 6px}
+[dir="ltr"] .nav,[dir="ltr"] .metagrid,[dir="ltr"] .rows{text-align:left}
+[dir="ltr"] .fnval{direction:ltr;text-align:left}

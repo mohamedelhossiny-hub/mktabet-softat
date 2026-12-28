@@ -7,6 +7,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = () => document.getElementById('app');
 
 /* ------------------------------- helpers -------------------------------- */
+const langPrefix = () => (typeof SOFA_LANG !== 'undefined' && SOFA_LANG === 'en' ? '/en' : '');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 const compact = (n) => {
@@ -419,7 +420,7 @@ function viewHome() {
     <div class="stat"><b>${compact(s.downloads)}</b><span>تحميل</span></div>
   </div>
 
-  <div class="sharerow">${shareButton(location.origin + '/', 'مكتبة سوفتات · سوفت وملفات قنوات الرسيفرات', 'شارك المكتبة')}</div>
+  <div class="sharerow">${shareButton(location.origin + langPrefix() + '/', 'مكتبة سوفتات · سوفت وملفات قنوات الرسيفرات', 'شارك المكتبة')}</div>
 
   ${adSlot('320 × 100', 'v1')}
 
@@ -508,7 +509,7 @@ function viewBrand(id, params) {
   <div class="kicker">الماركة</div>
   <h1>${esc(b.ar)}</h1>
   <p class="deck">${esc(b.en)} · ${all.length} ملف · ${models.length} موديل · ${compact(dl)} تحميل</p>
-  <div class="sharerow">${shareButton(location.origin + '/brand/' + encodeURIComponent(b.id), 'سوفتات ' + b.ar + ' · مكتبة سوفتات', 'شارك الماركة')}</div>
+  <div class="sharerow">${shareButton(location.origin + langPrefix() + '/brand/' + encodeURIComponent(b.id), 'سوفتات ' + b.ar + ' · مكتبة سوفتات', 'شارك الماركة')}</div>
   <div class="modelrow">
     <a class="${!modelFilter ? 'on' : ''}" href="${qurl({ model: '' })}">كل الموديلات</a>
     ${models.map((m) => `<a class="${modelFilter === m ? 'on' : ''}" href="${qurl({ model: m })}">${esc(m)}</a>`).join('')}
@@ -597,7 +598,7 @@ function viewFile(id) {
   <h1 class="ftitle">${esc(f.title.split('·')[0].trim())}</h1>
   ${f.title.includes('·') ? '<div class="vsub">' + esc(f.title.split('·').slice(1).join('·').trim()) + '</div>' : ''}
   <div class="path"><a href="#/brand/${f.brand}">${esc(b.ar)}</a><span class="sep">·</span><a href="#/brand/${f.brand}?model=${encodeURIComponent(f.model)}">${esc(f.model)}</a></div>
-  <div class="sharerow">${shareButton(location.origin + '/f/' + encodeURIComponent(f.id), f.title + ' · مكتبة سوفتات', 'شارك الملف')}${favButton(f)}</div>
+  <div class="sharerow">${shareButton(location.origin + langPrefix() + '/f/' + encodeURIComponent(f.id), f.title + ' · مكتبة سوفتات', 'شارك الملف')}${favButton(f)}</div>
   ${f.type === 'tools' ? '<div class="toolwarn">أداة بتشتغل على الكمبيوتر (ويندوز)، مش بتتحط على الرسيفر.</div>' : ''}
   ${f.hidden ? '<div class="hostnote warn"><b>الملف ده بيتعاد استضافته دلوقتي وهيرجع قريب.</b> اللينك القديم لسه شغال وهيرجّعك لنفس الصفحة.</div>' : f.via === 'mediafire' ? '<div class="hostnote">التحميل مستضاف على ميديافاير</div>' : f.via === 'archive' ? '<div class="hostnote">التحميل مستضاف على أرشيف الإنترنت</div>' : ''}
 
@@ -862,7 +863,7 @@ function setNav(name) {
 function currentPath() {
   const hsh = location.hash.replace(/^#/, '');
   if (hsh) return hsh;
-  const p = location.pathname.replace(/\/+$/, '') || '/';
+  const p = (location.pathname.replace(/^\/en(?=\/|$)/, '').replace(/\/+$/, '')) || '/';
   if (/^\/(brand|f)\/[^/]+$/.test(p) || p === '/search') return p + location.search;
   return '/';
 }
@@ -893,10 +894,11 @@ function route() {
   app().innerHTML = html;
   document.title = titleFor(parts);
   setNav(nav);
+  if (typeof applyI18n === 'function') applyI18n(document.body);
   afterRender(parts);
   mountAds();
   if (location.hash && (parts[0] === 'brand' || parts[0] === 'file') && parts[1]) {
-    const clean = (parts[0] === 'brand' ? '/brand/' : '/f/') + encodeURIComponent(parts[1]);
+    const clean = (typeof SOFA_LANG !== 'undefined' && SOFA_LANG === 'en' ? '/en' : '') + (parts[0] === 'brand' ? '/brand/' : '/f/') + encodeURIComponent(parts[1]);
     try { history.replaceState(null, '', clean); } catch (_) {}
   }
 }
@@ -1113,6 +1115,8 @@ function uploadFile(e) {
     setTimeout(() => bootEl.remove(), 260);
   }
   wireTheme();
+  if (typeof wireLang === 'function') wireLang();
+  if (typeof applyI18n === 'function') applyI18n(document.body);
   wireInstall();
   wireShare();
   mountPopunder();

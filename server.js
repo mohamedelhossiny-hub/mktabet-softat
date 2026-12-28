@@ -263,12 +263,13 @@ function headBlock(o) {
     '<title>' + xh(o.title) + '</title>',
     '<meta name="description" content="' + xh(o.desc) + '">',
     '<link rel="canonical" href="' + xh(o.canonical) + '">',
-    '<link rel="alternate" hreflang="ar" href="' + xh(o.canonical) + '">',
-    '<link rel="alternate" hreflang="x-default" href="' + xh(o.canonical) + '">',
+    '<link rel="alternate" hreflang="ar" href="' + xh(o.altAr || o.canonical) + '">',
+    '<link rel="alternate" hreflang="en" href="' + xh(o.altEn || o.canonical) + '">',
+    '<link rel="alternate" hreflang="x-default" href="' + xh(o.altAr || o.canonical) + '">',
     '<meta name="robots" content="' + (o.noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large') + '">',
     '<meta property="og:type" content="' + (o.ogType || 'website') + '">',
     '<meta property="og:site_name" content="' + xh(SITE_NAME) + '">',
-    '<meta property="og:locale" content="ar_EG">',
+    '<meta property="og:locale" content="' + (o.lang === 'en' ? 'en_US' : 'ar_EG') + '">',
     '<meta property="og:title" content="' + xh(o.title) + '">',
     '<meta property="og:description" content="' + xh(o.desc) + '">',
     '<meta property="og:url" content="' + xh(o.canonical) + '">',
@@ -284,8 +285,9 @@ function headBlock(o) {
   ].join('\n');
 }
 
-function sendPage(res, status, head) {
-  const html = indexTemplate().replace(/<!--SEO:HEAD-->[\s\S]*?<!--\/SEO:HEAD-->/, '<!--SEO:HEAD-->\n' + head + '\n<!--/SEO:HEAD-->');
+function sendPage(res, status, head, lang) {
+  let html = indexTemplate().replace(/<!--SEO:HEAD-->[\s\S]*?<!--\/SEO:HEAD-->/, '<!--SEO:HEAD-->\n' + head + '\n<!--/SEO:HEAD-->');
+  if (lang === 'en') html = html.replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">');
   res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Length': Buffer.byteLength(html) });
   res.end(html);
 }
@@ -322,6 +324,8 @@ function sitemapXml() {
 
 function seoRoute(req, res, pathname) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return false;
+  const isEn = pathname === '/en' || pathname.startsWith('/en/');
+  if (isEn) pathname = pathname.slice(3) || '/';
 
   if (pathname === '/robots.txt') {
     const body = ['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Disallow: /download/', '', 'Sitemap: ' + SITE_URL + '/sitemap.xml', ''].join('\n');
@@ -337,6 +341,20 @@ function seoRoute(req, res, pathname) {
     return true;
   }
 
+  if (pathname === '/') {
+    if (!isEn) return false;
+    const arUrl = SITE_URL + '/';
+    const enUrl = SITE_URL + '/en/';
+    sendPage(res, 200, headBlock({
+      title: 'Mktabet Softat · receiver firmware and channel files',
+      desc: 'Mktabet Softat: the latest firmware and channel files for Echolink, Qmax, StarSat, Tiger and other satellite receivers, sorted by brand and model with release date, size and a download guide.',
+      canonical: enUrl,
+      altAr: arUrl, altEn: enUrl, lang: 'en',
+      jsonld: { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Mktabet Softat', alternateName: 'مكتبة سوفتات', url: enUrl, inLanguage: 'en' }
+    }, 'en'));
+    return true;
+  }
+
   const mBrand = pathname.match(/^\/brand\/([^/]+)\/?$/);
   const mFile = pathname.match(/^\/f\/([^/]+)\/?$/);
   const isSearch = /^\/search\/?$/.test(pathname);
@@ -345,13 +363,17 @@ function seoRoute(req, res, pathname) {
   const d = readDB();
 
   if (isSearch) {
+    const sAr = SITE_URL + '/search', sEn = SITE_URL + '/en/search';
     sendPage(res, 200, headBlock({
-      title: 'بحث · ' + SITE_NAME,
-      desc: 'دوّر في مكتبة سوفتات بالماركة أو الموديل أو نوع الملف: سوفت وير وملفات قنوات لرسيفرات إيكولينك، كيوماكس، ستارسات، تايجر وغيرها.',
-      canonical: SITE_URL + '/search',
+      title: (isEn ? 'Search · ' : 'بحث · ') + (isEn ? 'Mktabet Softat' : SITE_NAME),
+      desc: isEn
+        ? 'Search Mktabet Softat by brand, model or file type: firmware and channel files for Echolink, Qmax, StarSat, Tiger and other receivers.'
+        : 'دوّر في مكتبة سوفتات بالماركة أو الموديل أو نوع الملف: سوفت وير وملفات قنوات لرسيفرات إيكولينك، كيوماكس، ستارسات، تايجر وغيرها.',
+      canonical: isEn ? sEn : sAr,
+      altAr: sAr, altEn: sEn, lang: isEn ? 'en' : 'ar',
       noindex: true,
-      jsonld: { '@context': 'https://schema.org', '@type': 'SearchResultsPage', name: 'بحث · ' + SITE_NAME, url: SITE_URL + '/search', isPartOf: siteLd() }
-    }));
+      jsonld: { '@context': 'https://schema.org', '@type': 'SearchResultsPage', name: 'Search', url: isEn ? sEn : sAr, isPartOf: siteLd() }
+    }, isEn ? 'en' : 'ar'));
     return true;
   }
 
@@ -360,21 +382,27 @@ function seoRoute(req, res, pathname) {
     const b = d.brands.find((x) => String(x.id).toLowerCase() === slug.toLowerCase());
     if (!b) { sendPage(res, 404, headBlock({ title: 'الصفحة غير موجودة · ' + SITE_NAME, desc: 'الماركة دي مش موجودة في مكتبة سوفتات.', canonical: SITE_URL + '/', noindex: true })); return true; }
     const mine = d.files.filter((f) => f.brand === b.id && !f.demo && !f.hidden);
-    const canonical = SITE_URL + '/brand/' + encodeURIComponent(b.id);
-    const title = 'سوفتات ' + b.ar + ' · ' + SITE_NAME;
-    const desc = trimTo('سوفت وير وملفات قنوات ' + b.ar + (b.en ? ' (' + b.en + ')' : '') + ': ' + mine.length + ' ملف متاح للتحميل، مرتبة حسب الموديل مع تاريخ الإصدار والحجم وشرح التركيب.', 300);
+    const arUrl = SITE_URL + '/brand/' + encodeURIComponent(b.id);
+    const enUrl = SITE_URL + '/en/brand/' + encodeURIComponent(b.id);
+    const canonical = isEn ? enUrl : arUrl;
+    const brandEn = b.en || b.ar;
+    const title = isEn ? (brandEn + ' firmware · Mktabet Softat') : ('سوفتات ' + b.ar + ' · ' + SITE_NAME);
+    const desc = isEn
+      ? trimTo(brandEn + ' receiver firmware and channel files: ' + mine.length + ' files available to download, sorted by model with release date, size and install guide.', 300)
+      : trimTo('سوفت وير وملفات قنوات ' + b.ar + (b.en ? ' (' + b.en + ')' : '') + ': ' + mine.length + ' ملف متاح للتحميل، مرتبة حسب الموديل مع تاريخ الإصدار والحجم وشرح التركيب.', 300);
     const top = mine.slice().sort((a, z) => (z.date || '').localeCompare(a.date || '')).slice(0, 20);
     sendPage(res, 200, headBlock({
       title,
       desc,
       canonical,
+      altAr: arUrl, altEn: enUrl, lang: isEn ? 'en' : 'ar',
       jsonld: {
         '@context': 'https://schema.org',
         '@type': 'CollectionPage',
         name: title,
         description: desc,
         url: canonical,
-        inLanguage: 'ar',
+        inLanguage: isEn ? 'en' : 'ar',
         isPartOf: siteLd(),
         about: { '@type': 'Brand', name: b.ar, alternateName: b.en || undefined },
         mainEntity: {
@@ -383,7 +411,7 @@ function seoRoute(req, res, pathname) {
           itemListElement: top.map((f, i) => ({ '@type': 'ListItem', position: i + 1, name: f.title, url: SITE_URL + '/f/' + encodeURIComponent(f.id) }))
         }
       }
-    }));
+    }, isEn ? 'en' : 'ar'));
     return true;
   }
 
@@ -391,13 +419,18 @@ function seoRoute(req, res, pathname) {
   const f = d.files.find((x) => x.id === id);
   if (!f || f.demo) { sendPage(res, 404, headBlock({ title: 'الملف غير موجود · ' + SITE_NAME, desc: 'الملف المطلوب مش موجود في مكتبة سوفتات.', canonical: SITE_URL + '/', noindex: true })); return true; }
   const b = brandById(f.brand) || { ar: f.brand, en: f.brand };
-  const canonical = SITE_URL + '/f/' + encodeURIComponent(f.id);
-  const desc = trimTo((f.notes ? f.notes + ' — ' : '') + 'تحميل ' + f.title + ' · ' + formatSize(f.size) + ' · ' + (f.date || '') + ' — مكتبة سوفتات: سوفت وير وملفات قنوات رسيفرات.', 200);
+  const arUrl = SITE_URL + '/f/' + encodeURIComponent(f.id);
+  const enUrl = SITE_URL + '/en/f/' + encodeURIComponent(f.id);
+  const canonical = isEn ? enUrl : arUrl;
+  const desc = isEn
+    ? trimTo((f.notes ? f.notes + ' — ' : '') + 'Download ' + f.title + ' · ' + formatSize(f.size) + ' · ' + (f.date || '') + ' — Mktabet Softat: receiver firmware and channel files.', 200)
+    : trimTo((f.notes ? f.notes + ' — ' : '') + 'تحميل ' + f.title + ' · ' + formatSize(f.size) + ' · ' + (f.date || '') + ' — مكتبة سوفتات: سوفت وير وملفات قنوات رسيفرات.', 200);
   const isSoft = f.type === 'software';
   sendPage(res, 200, headBlock({
-    title: f.title + ' · ' + SITE_NAME,
+    title: f.title + (isEn ? ' · Mktabet Softat' : ' · ' + SITE_NAME),
     desc,
     canonical,
+    altAr: arUrl, altEn: enUrl, lang: isEn ? 'en' : 'ar',
     ogType: 'article',
     noindex: !!f.hidden,
     jsonld: Object.assign({
@@ -406,7 +439,7 @@ function seoRoute(req, res, pathname) {
       name: f.title,
       description: desc,
       url: canonical,
-      inLanguage: 'ar',
+      inLanguage: isEn ? 'en' : 'ar',
       datePublished: f.date || undefined,
       dateModified: f.date || undefined,
       isPartOf: siteLd(),
@@ -415,7 +448,7 @@ function seoRoute(req, res, pathname) {
     }, isSoft
       ? { applicationCategory: 'UtilitiesApplication', operatingSystem: 'Receiver firmware', softwareVersion: f.version || undefined, fileSize: String(f.size || '') + ' bytes' }
       : { encodingFormat: 'application/octet-stream', contentSize: String(f.size || '') + ' bytes' })
-  }));
+  }, isEn ? 'en' : 'ar'));
   return true;
 }
 

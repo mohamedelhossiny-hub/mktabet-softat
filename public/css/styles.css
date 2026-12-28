@@ -434,6 +434,6 @@ html[data-theme="dark"] .btn.ghost:hover{background:rgba(124,140,255,.12)}
 }
 
 /* ==== وحدة 300×250 للديسكتوب ==== */
-.ad--desk{display:none}
-@media (min-width:721px){.ad--desk{display:block}.ad--desk .ad__slot--net{padding:10px 0}}
+.ad--desk{display:block}
+.ad--desk .ad__slot--net{padding:10px 0;justify-content:center}
 .ad--sticky .ad__box--net{margin:6px 8px 8px;display:flex;justify-content:center}

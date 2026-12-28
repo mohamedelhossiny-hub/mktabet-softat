@@ -193,13 +193,18 @@ const AD = {
       small: { key: 'ec8caa9d9840e405b759459acaccc162', width: 320, height: 50 },
       large: { key: 'c0dd717d1865b23fbc107c0e15c336d1', width: 300, height: 250 }
     },
-    popunder: 'https://accountut.com/1/6ab6b0b844b6f66f688411bf129a5896'
+    popunder: 'https://accountut.com/1/6ab6b0b844b6f66f688411bf129a5896',
+    hilltop: { src: '//untimely-hello.com/bOX.VHsed/G/le0EYcWjci/seRm/9suFZ_UHl/kkPaTQc/3mOzT/IP5_NMzNcct/NxzFcA5eM/j/ky4FMMQI', width: 300, height: 250 }
   }
 };
 
 const netSnippet = (u) => `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}</style></head><body>
 <script>atOptions=${JSON.stringify({ key: u.key, format: 'iframe', height: u.height, width: u.width, params: {} })};</script>
 <script data-cfasync="false" src="https://bellnewyork.org/22/${u.key}"><\/script>
+</body></html>`;
+
+const htSnippet = (u) => `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}</style></head><body>
+<script>(function(cgf){var d=document,s=d.createElement('script'),l=d.currentScript||d.scripts[d.scripts.length-1];s.settings=cgf||{};s.src="${u.src}";s.async=true;s.referrerPolicy='no-referrer-when-downgrade';l.parentNode.insertBefore(s,l);})({})<\/script>
 </body></html>`;
 
 const adSlot = (size, variant) => {
@@ -421,14 +426,14 @@ function adHero() {
 }
 
 function adDesk() {
-  if (AD.mode !== 'network') return '';
-  const unit = AD.network.banner.large;
+  if (AD.mode !== 'network' || !AD.network.hilltop) return '';
+  const unit = AD.network.hilltop;
   return `<aside class="ad ad--desk" data-ad="300 × 250" aria-label="مساحة إعلانية">
     <b class="ad__label">إعلان</b>
     <div class="ad__slot ad__slot--net">
       <iframe title="إعلان" scrolling="no" loading="lazy" width="${unit.width}" height="${unit.height}"
               style="border:0;width:${unit.width}px;height:${unit.height}px;display:block"
-              srcdoc="${esc(netSnippet(unit))}"></iframe>
+              srcdoc="${esc(htSnippet(unit))}"></iframe>
     </div>
   </aside>`;
 }

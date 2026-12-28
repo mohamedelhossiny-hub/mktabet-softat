@@ -1502,6 +1502,11 @@ function uploadFile(e) {
 
 /* ------------------------------- boot ----------------------------------- */
 (async function boot() {
+  // our own checks carry ?check=1: mark this browser so neither the visit nor its
+  // in-app beacons reach his visitor numbers
+  try {
+    if (/[?&]check=1/.test(location.search)) document.cookie = 'mskip=1; path=/; max-age=3600; samesite=lax';
+  } catch (_) {}
   // old #/… links (bookmarks, shares, indexed pages) land on the real path
   if (location.hash.indexOf('#/') === 0) {
     const mapped = location.hash.slice(1).replace(/^\/file\//, '/f/');

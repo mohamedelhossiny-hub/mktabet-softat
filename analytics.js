@@ -763,6 +763,8 @@ a.out{color:var(--dim);font-size:12px;text-decoration:none}
       try { p = (JSON.parse(body || '{}').p) || ''; } catch (_) { p = ''; }
       p = String(p || '').slice(0, 300);
       if (!p) { send(res, 204, '', { 'Content-Type': 'text/plain' }); return; }
+      const bck = parseCookies(req.headers.cookie || '');
+      if (bck.mskip === '1') { send(res, 204, '', { 'Content-Type': 'text/plain' }); return; }
       if (!p.startsWith('/#/')) p = '/#/' + p.replace(/^#?\/?/, '');
       const dnt = req.headers['dnt'] || req.headers['sec-gpc'];
       const ua = String(req.headers['user-agent'] || '');

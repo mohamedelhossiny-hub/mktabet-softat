@@ -86,7 +86,7 @@ function fileRow(f, i) {
   </a>`;
 }
 
-const rows = (files) => `<div class="rows">${files.map((f, i) => fileRow(f, i)).join('')}</div>`;
+const rows = (files) => `<div class="rows">${files.map((f, i) => fileRow(f, i) + (i === 4 && files.length > 6 ? adSlot('320 × 100') : '')).join('')}</div>`;
 
 function brandRow(b) {
   return `<a class="brow" href="#/brand/${b.id}"><b>${esc(b.ar)}</b><i>${esc(b.en)}</i><span>${b.count}</span></a>`;
@@ -451,6 +451,8 @@ function viewFile(id) {
     }).join(''))}
   </div>
 
+  ${adSlot('320 × 100')}
+
   <section class="blk">
     <h3>ملاحظات الإصدار</h3>
     <p>${esc(f.notes || 'لا توجد ملاحظات على الإصدار ده.')}</p>
@@ -471,8 +473,6 @@ function viewFile(id) {
       <li>سيب الجهاز يخلص لوحده وما تفصلش الكهرباء عنه، وبعدها اعمل بحث تلقائي لو الملف سوفت.</li>
     </ol>
   </section>
-
-  ${adSlot('320 × 100')}
 
   <section class="sec">
     <div class="shead"><h2>ملفات مشابهة</h2><span>${similar.length} ملف</span></div>

@@ -330,7 +330,7 @@ function viewBrands() {
     <div class="shead"><h2>فهرس الماركات</h2><span>${state.stats.files} ملف</span></div>
     <div class="bidx">${state.brands.map(brandRow).join('')}</div>
   </section>
-  ${adSlot('320 × 100')}
+  ${adSlot('320 × 100', 'v4')}
   ${footer()}`;
 }
 
@@ -391,7 +391,7 @@ function viewBrand(id, params) {
     <div class="shead"><h2>${esc(head)}</h2><span>${files.length} ملف</span></div>
     ${files.length ? rows(newest(files)) : empty}
   </section>
-  ${adSlot('320 × 100')}
+  ${adSlot('320 × 100', 'v2')}
   ${footer()}`;
 }
 
@@ -463,7 +463,7 @@ function viewFile(id) {
     }).join(''))}
   </div>
 
-  ${adSlot('320 × 100')}
+  ${adSlot('320 × 100', 'v3')}
 
   <section class="blk">
     <h3>ملاحظات الإصدار</h3>

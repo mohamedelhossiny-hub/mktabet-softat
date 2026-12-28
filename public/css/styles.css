@@ -507,3 +507,12 @@ html[data-theme="dark"] .btn.ghost:hover{background:rgba(124,140,255,.12)}
 .misslist{margin:6px 0 16px;padding-inline-start:20px;font-size:13px;line-height:2}
 .misslist b{font-weight:700}
 .misslist span{color:var(--dim);font-size:11.5px;margin-inline-start:6px}
+
+
+/* ==== صفحات الشيبست ==== */
+.chiplist{margin:6px 0 16px;padding-inline-start:20px;font-size:13px;line-height:2}
+.chiplist a{color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
+.chiplist span{color:var(--dim);font-size:11px;margin-inline-start:6px}
+
+.offline-chip{font-size:12.5px;color:var(--dim);margin:2px 0 14px}
+.offline-chip a{color:var(--accent);font-weight:700}

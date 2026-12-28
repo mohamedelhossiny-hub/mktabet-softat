@@ -355,6 +355,47 @@ function guideBlocks(blocks, isEn) {
     return '<p>' + guideLinkify(b.text, isEn) + '</p>';
   }).join('');
 }
+/* صفحات الشيبست: الناس بتدوّر بـ«سوفت أوفلاين 2507L» مش باسم الماركة */
+const CHIPSETS = { '2507l': { needle: '2507l', ar: 'سوفت أوفلاين 2507L', en: '2507L offline firmware' } };
+
+function chipsetFiles(key) {
+  const cfg = CHIPSETS[key];
+  if (!cfg) return null;
+  const d = readDB();
+  const vis = visibleFiles(d).filter((f) => (String(f.model || '') + ' ' + String(f.title || '')).toLowerCase().indexOf(cfg.needle) !== -1);
+  return { cfg, files: vis.sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))) };
+}
+
+function chipsetHtml(key, isEn) {
+  const got = chipsetFiles(key);
+  if (!got) return '';
+  const L = (p) => (isEn ? '/en' : '') + p;
+  const groups = new Map();
+  for (const f of got.files) {
+    if (!groups.has(f.brand)) groups.set(f.brand, []);
+    groups.get(f.brand).push(f);
+  }
+  const rows = Array.from(groups.entries()).map(([bid, list]) => {
+    const b = brandById(bid) || { ar: bid, en: bid };
+    return '<h2>' + xh(isEn ? (b.en || b.ar) : b.ar) + ' (' + list.length + ')</h2><ul class="chiplist">'
+      + list.map((f) => '<li><a href="' + L('/f/' + encodeURIComponent(f.id)) + '">' + xh(f.title) + '</a>'
+          + ' <span>' + xh(f.date || '') + '</span></li>').join('') + '</ul>';
+  }).join('');
+  return '<nav class="crumbs"><a href="' + L('/') + '">' + (isEn ? 'Home' : 'الرئيسية') + '</a> · <a href="' + L('/offline') + '">'
+    + (isEn ? 'Offline' : 'أوفلاين') + '</a> · ' + xh(isEn ? got.cfg.en : got.cfg.ar) + '</nav>'
+    + '<article class="guide"><h1>' + xh(isEn ? got.cfg.en : got.cfg.ar) + '</h1>'
+    + '<p class="deck">' + (isEn
+      ? 'Every file in the library on the 2507L chipset, newest first. These are full offline files, so the receiver works without a subscription card.'
+      : 'كل ملفات المكتبة اللي على شيبست 2507L، الأحدث الأول. دي ملفات أوفلاين كاملة، يعني الرسيفر بيشتغل من غير كارت اشتراك.') + '</p>'
+    + '<p class="nilesat-updated">' + (isEn ? 'Files: ' : 'عدد الملفات: ') + got.files.length + '</p>'
+    + rows
+    + '<section class="guide-rel"><h2>' + (isEn ? 'Useful pages' : 'صفحات مفيدة') + '</h2><ul>'
+    + '<li><a href="' + L('/offline') + '">' + (isEn ? 'All offline files' : 'كل ملفات الأوفلاين') + '</a></li>'
+    + '<li><a href="' + L('/guide/ali') + '">' + (isEn ? 'How to update an ALI receiver' : 'طريقة تحديث رسيفر ALI') + '</a></li>'
+    + '<li><a href="' + L('/loaders') + '">' + (isEn ? 'Loaders' : 'اللودرات') + '</a></li>'
+    + '</ul></section></article>';
+}
+
 function nilesatSite() {
   const d = readDB();
   const vis = visibleFiles(d).filter((f) => f.type === 'channels');
@@ -468,6 +509,8 @@ function sitemapXml() {
     push(SITE_URL + hp, hubMod, 'daily', '0.7');
     push(SITE_URL + '/en' + hp, hubMod, 'daily', '0.5');
   }
+  push(SITE_URL + '/offline/2507l', '', 'weekly', '0.8');
+  push(SITE_URL + '/en/offline/2507l', '', 'weekly', '0.5');
   push(SITE_URL + '/nilesat', '', 'weekly', '0.9');
   push(SITE_URL + '/en/nilesat', '', 'weekly', '0.6');
   for (const g of GUIDES) {
@@ -674,6 +717,22 @@ function seoRoute(req, res, pathname) {
       altAr: arUrl, altEn: enUrl, lang: isEn ? 'en' : 'ar',
       jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: isEn ? h[1] : h[0], url: isEn ? enUrl : arUrl, isPartOf: siteLd() }
     }), isEn ? 'en' : 'ar', pathname === '/privacy' ? bodyLegal(isEn, 'privacy') : pathname === '/contact' ? bodyLegal(isEn, 'contact') : bodyHub(readDB(), pathname, isEn));
+    return true;
+  }
+
+  // ---- chipset pages (سوفت أوفلاين 2507L)
+  const cm = pathname.match(/^(?:\/en)?\/offline\/([a-z0-9]+)\/?$/);
+  if (cm && CHIPSETS[cm[1]]) {
+    const got = chipsetFiles(cm[1]);
+    const arUrl = SITE_URL + '/offline/' + cm[1], enUrl = SITE_URL + '/en/offline/' + cm[1];
+    const t = isEn ? got.cfg.en : got.cfg.ar;
+    sendPage(res, 200, headBlock({
+      title: t + ' · ' + (isEn ? 'Mktabet Softat' : SITE_NAME),
+      desc: (isEn ? 'Download 2507L offline firmware for ' : 'تحميل سوفت أوفلاين 2507L لـ') + got.files.length + (isEn ? ' models, newest first.' : ' ملف، الأحدث الأول.'),
+      canonical: isEn ? enUrl : arUrl,
+      altAr: arUrl, altEn: enUrl, lang: isEn ? 'en' : 'ar',
+      jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: t, url: isEn ? enUrl : arUrl, inLanguage: isEn ? 'en' : 'ar', isPartOf: siteLd(), publisher: orgLd() }
+    }), isEn ? 'en' : 'ar', chipsetHtml(cm[1], isEn));
     return true;
   }
 
@@ -1115,6 +1174,12 @@ const server = http.createServer((req, res) => {
     return sendJSON(res, 200, missedSummary());
   }
   if (pathname === '/api/nilesat' && method === 'GET') return sendJSON(res, 200, { items: NILESAT, site: nilesatSite() });
+  if (pathname.indexOf('/api/chipset/') === 0 && method === 'GET') {
+    const got = chipsetFiles(pathname.slice('/api/chipset/'.length));
+    if (!got) return sendJSON(res, 404, { ok: false });
+    return sendJSON(res, 200, { key: pathname.split('/').pop(), count: got.files.length,
+      files: got.files.map((f) => ({ id: f.id, title: f.title, brand: f.brand, model: f.model, date: f.date, size: f.size })) });
+  }
   if (pathname.indexOf('/api/guide/') === 0 && method === 'GET') {
     const g = GUIDES.find((x) => x.slug === pathname.slice('/api/guide/'.length).replace(/\/$/, ''));
     if (g) return sendJSON(res, 200, Object.assign({}, g, { links: guideLinks(g) }));

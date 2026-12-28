@@ -614,9 +614,11 @@ function viewOffline() {
          ${rows(files)}
        </section>`
     : `<div class="sempty"><b>قسم الأوفلاين لسه بيتجهز</b><span>مفيش ملفات هنا لحد الآن. أول ما تنزل هتظهر في القسم ده زي باقي الأقسام.</span></div>`;
+  const chipset = `<p class="offline-chip"><a href="${L('/offline/2507l')}">سوفت أوفلاين 2507L</a> — كل ملفات شيبست 2507L في صفحة واحدة</p>`;
   return `${backLink('الرئيسية', L('/'))}
   <div class="kicker">أوفلاين</div>
   <h1>أوفلاين</h1>
+  ${chipset}
   <p class="deck">سوفتات وملفات الأوفلاين · ${files.length} ملف</p>
   ${body}
   ${adSlot('320 × 100', 'v4')}
@@ -1088,6 +1090,35 @@ function nilesatCard(it) {
     + `<p class="dl-md5">MD5: <span dir="ltr">${esc(it.md5)}</span></p>`
     + `<a class="btn ink" href="${esc(it.link)}" target="_blank" rel="noopener nofollow">${isEN() ? 'Download' : 'تحميل'}</a></article>`;
 }
+function viewChipset(key) {
+  return `<div data-chipset="${esc(key)}"><p class="muted">…</p></div>` + footer();
+}
+function loadChipset(key) {
+  fetch('/api/chipset/' + encodeURIComponent(key), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    const el = document.querySelector('[data-chipset]');
+    if (!el || !d) return;
+    const groups = new Map();
+    for (const f of d.files) {
+      if (!groups.has(f.brand)) groups.set(f.brand, []);
+      groups.get(f.brand).push(f);
+    }
+    const rows = Array.from(groups.entries()).map(([bid, list]) => {
+      const b = brandOf(bid);
+      return `<h2>${esc(isEN() ? (b.en || b.ar) : b.ar)} (${list.length})</h2><ul class="chiplist">`
+        + list.map((f) => `<li><a href="${L('/f/' + encodeURIComponent(f.id))}">${esc(f.title)}</a> <span>${esc(f.date || '')}</span></li>`).join('')
+        + '</ul>';
+    }).join('');
+    el.outerHTML = `<nav class="crumbs"><a href="${L('/')}">${isEN() ? 'Home' : 'الرئيسية'}</a> · <a href="${L('/offline')}">${isEN() ? 'Offline' : 'أوفلاين'}</a> · 2507L</nav>`
+      + `<article class="guide"><h1>${isEN() ? '2507L offline firmware' : 'سوفت أوفلاين 2507L'}</h1>`
+      + `<p class="deck">${isEN() ? 'Every file in the library on the 2507L chipset, newest first. These are full offline files, so the receiver works without a subscription card.' : 'كل ملفات المكتبة اللي على شيبست 2507L، الأحدث الأول. دي ملفات أوفلاين كاملة، يعني الرسيفر بيشتغل من غير كارت اشتراك.'}</p>`
+      + `<p class="nilesat-updated">${isEN() ? 'Files: ' : 'عدد الملفات: '}${d.count}</p>` + rows
+      + `<section class="guide-rel"><h2>${isEN() ? 'Useful pages' : 'صفحات مفيدة'}</h2><ul>`
+      + `<li><a href="${L('/offline')}">${isEN() ? 'All offline files' : 'كل ملفات الأوفلاين'}</a></li>`
+      + `<li><a href="${L('/guide/ali')}">${isEN() ? 'How to update an ALI receiver' : 'طريقة تحديث رسيفر ALI'}</a></li>`
+      + `<li><a href="${L('/loaders')}">${isEN() ? 'Loaders' : 'اللودرات'}</a></li></ul></section></article>`;
+  }).catch(() => {});
+}
+
 function viewNilesat() {
   return `<div data-nilesat><p class="muted">…</p></div>` + footer();
 }
@@ -1152,7 +1183,7 @@ function currentPath() {
   if (hsh) return hsh;
   const p = (location.pathname.replace(/^\/en(?=\/|$)/, '').replace(/\/+$/, '')) || '/';
   const STATIC_ROUTES = ['/brands', '/search', '/new', '/top', '/type/channels', '/type/tools', '/loaders', '/offline', '/privacy', '/contact', '/account', '/admin', '/nilesat'];
-  if (/^\/(brand|f|guide)\/[^/]+$/.test(p) || STATIC_ROUTES.indexOf(p) !== -1) return p + location.search;
+  if (/^\/(brand|f|guide|offline)\/[^/]+$/.test(p) || STATIC_ROUTES.indexOf(p) !== -1) return p + location.search;
   return '/';
 }
 
@@ -1248,6 +1279,7 @@ function route() {
   else if (parts[0] === 'type' && parts[1] === 'channels') { html = viewList('channels'); }
   else if (parts[0] === 'type' && parts[1] === 'tools') { html = viewList('tools'); }
   else if (parts[0] === 'loaders') { html = viewList('loaders'); }
+  else if (parts[0] === 'offline' && parts[1]) { html = viewChipset(parts[1]); }
   else if (parts[0] === 'offline') { html = viewOffline(); }
   else if (parts[0] === 'guide') { html = viewGuide(parts[1] || 'channels'); }
   else if (parts[0] === 'nilesat') { html = viewNilesat(); }
@@ -1305,6 +1337,7 @@ function afterRender(parts) {
   if (parts[0] === 'admin' && state.token) loadMissed();
   if (parts[0] === 'guide') loadGuide(parts[1] || 'channels');
   if (parts[0] === 'nilesat') loadNilesat();
+  if (parts[0] === 'offline' && parts[1]) loadChipset(parts[1]);
   const fav = $('#favbtn');
   if (fav) {
     fav.addEventListener('click', async () => {

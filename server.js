@@ -190,9 +190,32 @@ function scrubSecrets() {
   if (changed) save();
 }
 
+// admin password: a scrypt hash stored in the data file wins over the env value,
+// so the password can be rotated without touching the hosting dashboard.
+function hashAdminPassword(pw) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const key = crypto.scryptSync(String(pw), salt, 32).toString('hex');
+  return 'scrypt$' + salt + '$' + key;
+}
+
+function checkAdminPassword(pw) {
+  if (!pw) return false;
+  const stored = (db.site && db.site.adminPasswordHash) || '';
+  if (stored.startsWith('scrypt$')) {
+    const [, salt, key] = stored.split('$');
+    const test = crypto.scryptSync(String(pw), salt, 32).toString('hex');
+    const a = Buffer.from(key, 'hex');
+    const b = Buffer.from(test, 'hex');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+  return String(pw) === ADMIN_PASSWORD;
+}
+
 function authOK(req) {
   const token = req.headers['x-admin-token'] || '';
-  return token && token === ADMIN_PASSWORD;
+  if (!token) return false;
+  db = readDB();
+  return checkAdminPassword(token);
 }
 
 // uploads may authenticate with the scoped upload token; nothing else may
@@ -245,8 +268,28 @@ const server = http.createServer((req, res) => {
     req.on('end', () => {
       let pass = '';
       try { pass = JSON.parse(body || '{}').password || ''; } catch (_) {}
-      if (pass === ADMIN_PASSWORD) return sendJSON(res, 200, { ok: true, token: ADMIN_PASSWORD });
+      db = readDB();
+      if (checkAdminPassword(pass)) return sendJSON(res, 200, { ok: true, token: pass });
       return sendJSON(res, 401, { ok: false, error: 'كلمة السر غير صحيحة' });
+    });
+    return;
+  }
+
+  // rotate the admin password: authenticated with the current one, stored hashed
+  if (pathname === '/api/admin/rotate-password' && method === 'POST') {
+    if (!authOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 4096) req.destroy(); });
+    req.on('end', () => {
+      let pw = '';
+      try { pw = String(JSON.parse(body || '{}').password || ''); } catch (_) {}
+      if (pw.length < 8) return sendJSON(res, 400, { ok: false, error: 'كلمة السر قصيرة' });
+      db = readDB();
+      db.site = db.site || {};
+      db.site.adminPasswordHash = hashAdminPassword(pw);
+      delete db.site.adminPassword;
+      save();
+      return sendJSON(res, 200, { ok: true, rotated: true });
     });
     return;
   }

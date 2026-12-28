@@ -1048,7 +1048,10 @@ function loadNilesat() {
       + `<section class="credit"><h2>${isEN() ? 'Credit' : 'حقوق الملفات'}</h2><p>${isEN() ? 'These channel files were collected by Samir Rashwan and published by Kimo Sat; the package itself carries the same notice.' : 'الملفات دي جمعها <b>سمير رشوان</b> وطلعها <b>كيمو سات</b>، والباكدج نفسه فيه نفس التنويه. الحقوق لأصحابها.'}</p></section>`
       + `<p class="guide-next"><a href="${L('/guide/channels')}">${isEN() ? 'How to install a channel file, step by step' : 'طريقة تركيب ملف القنوات خطوة بخطوة'}</a></p></article>`;
     document.title = (isEN() ? 'Nile Sat 2026 channel file — direct download' : 'ملف قنوات نايل سات 2026 — تحميل مباشر') + ' · ' + (isEN() ? 'Mktabet Softat' : 'مكتبة سوفتات');
-  }).catch(() => {});
+  }).catch(() => {
+    const el = document.querySelector('[data-nilesat]');
+    if (el) el.outerHTML = `<div class="sempty"><b>${isEN() ? 'Could not load the files' : 'مش قادر أحمّل الملفات'}</b><span><a href="${L('/type/channels')}">${isEN() ? 'All channel files' : 'كل ملفات القنوات'}</a></span></div>`;
+  });
 }
 function viewGuide(slug) {
   return `<div data-guide="${esc(slug)}"><p class="muted">…</p></div>` + footer();

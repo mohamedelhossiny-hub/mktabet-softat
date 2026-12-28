@@ -616,7 +616,6 @@ function seoRoute(req, res, pathname) {
     }), isEn ? 'en' : 'ar', nilesatHtml(isEn));
     return true;
   }
-  if (pathname === '/api/nilesat' && method === 'GET') return sendJSON(res, 200, { items: NILESAT });
 
   // ---- install guides: their own head, canonical, hreflang and JSON-LD
   const gm = pathname.match(/^(?:\/en)?\/guide\/([a-z0-9-]+)\/?$/);
@@ -636,12 +635,6 @@ function seoRoute(req, res, pathname) {
       return true;
     }
   }
-  if (pathname.indexOf('/api/guide/') === 0) {
-    const g = GUIDES.find((x) => x.slug === pathname.slice('/api/guide/'.length).replace(/\/$/, ''));
-    if (g) return sendJSON(res, 200, g);
-    return sendJSON(res, 404, { ok: false });
-  }
-
   if (pathname === '/admin') {
     sendPage(res, 200, headBlock({
       title: 'لوحة التحكم · ' + SITE_NAME, desc: 'لوحة تحكم مكتبة سوفتات.',
@@ -988,6 +981,12 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/api/catalog' && method === 'GET') return sendJSON(res, 200, catalog());
+  if (pathname === '/api/nilesat' && method === 'GET') return sendJSON(res, 200, { items: NILESAT });
+  if (pathname.indexOf('/api/guide/') === 0 && method === 'GET') {
+    const g = GUIDES.find((x) => x.slug === pathname.slice('/api/guide/'.length).replace(/\/$/, ''));
+    if (g) return sendJSON(res, 200, g);
+    return sendJSON(res, 404, { ok: false, error: 'not found' });
+  }
 
   if (pathname === '/api/admin/login' && method === 'POST') {
     let body = '';

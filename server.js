@@ -266,6 +266,8 @@ function indexTemplate() {
 const xh = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const trimTo = (v, n) => { const t = String(v || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trim() + '…' : t; };
 
+const ogImg = (slug) => SITE_URL + '/og/' + slug + '.png';
+
 function headBlock(o) {
   const ld = o.jsonld ? '<script type="application/ld+json">' + JSON.stringify(o.jsonld).replace(/</g, '\\u003c') + '</script>' : '';
   return [
@@ -282,14 +284,14 @@ function headBlock(o) {
     '<meta property="og:title" content="' + xh(o.title) + '">',
     '<meta property="og:description" content="' + xh(o.desc) + '">',
     '<meta property="og:url" content="' + xh(o.canonical) + '">',
-    '<meta property="og:image" content="' + xh(OG_IMAGE) + '">',
+    '<meta property="og:image" content="' + xh(o.image || OG_IMAGE) + '">',
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
     '<meta property="og:image:alt" content="' + xh(SITE_NAME + ' — ' + SITE_TAGLINE) + '">',
     '<meta name="twitter:card" content="summary_large_image">',
     '<meta name="twitter:title" content="' + xh(o.title) + '">',
     '<meta name="twitter:description" content="' + xh(o.desc) + '">',
-    '<meta name="twitter:image" content="' + xh(OG_IMAGE) + '">',
+    '<meta name="twitter:image" content="' + xh(o.image || OG_IMAGE) + '">',
     ld
   ].join('\n');
 }
@@ -671,6 +673,7 @@ function seoRoute(req, res, pathname) {
         title: SITE_NAME + ' · سوفت وملفات قنوات الرسيفرات',
         desc: 'أحدث سوفت وير وملفات قنوات رسيفرات إيكولينك، كيوماكس، ستارسات، تايجر وغيرها، مرتبة بالماركة والموديل مع تاريخ الإصدار والحجم وطريقة التركيب.',
         canonical: arUrl,
+        image: ogImg('page-home'),
         altAr: arUrl, altEn: enUrl, lang: 'ar',
         jsonld: siteLd()
       }), 'ar', bodyHome(readDB(), false));
@@ -714,6 +717,7 @@ function seoRoute(req, res, pathname) {
     sendPage(res, 200, headBlock({
       title: (isEn ? h[1] : h[0]) + ' · ' + (isEn ? 'Mktabet Softat' : SITE_NAME),
       desc: isEn ? h[3] : h[2],
+      image: ogImg('page-' + ({ '/brands': 'brands', '/type/channels': 'channels', '/type/tools': 'tools', '/loaders': 'loaders', '/offline': 'offline' }[pathname] || 'home')),
       canonical: isEn ? enUrl : arUrl,
       altAr: arUrl, altEn: enUrl, lang: isEn ? 'en' : 'ar',
       jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: isEn ? h[1] : h[0], url: isEn ? enUrl : arUrl, isPartOf: siteLd() }
@@ -729,6 +733,7 @@ function seoRoute(req, res, pathname) {
     const t = isEn ? got.cfg.en : got.cfg.ar;
     sendPage(res, 200, headBlock({
       title: t + ' · ' + (isEn ? 'Mktabet Softat' : SITE_NAME),
+      image: ogImg('page-chipset-' + cm[1]),
       desc: (isEn ? 'Download 2507L offline firmware for ' : 'تحميل سوفت أوفلاين 2507L لـ') + got.files.length + (isEn ? ' models, newest first.' : ' ملف، الأحدث الأول.'),
       canonical: isEn ? enUrl : arUrl,
       altAr: arUrl, altEn: enUrl, lang: isEn ? 'en' : 'ar',
@@ -743,6 +748,7 @@ function seoRoute(req, res, pathname) {
     const t = isEn ? 'Nile Sat 2026 channel file - direct download' : 'ملف قنوات نايل سات 2026 — تحميل مباشر';
     sendPage(res, 200, headBlock({
       title: t + ' · ' + (isEn ? 'Mktabet Softat' : SITE_NAME),
+      image: ogImg('page-nilesat'),
       desc: isEn
         ? 'Download the Nile Sat 2026 channel file: single Sunplus Daky files in Arabic, English and moving background, plus the full Kimo Sat December 2026 package of 293 files.'
         : 'تحميل ملف قنوات نايل سات 2026: ملفات صن بلص داكي عربي وانجليزي ومتحرك، وباكدج كيمو سات ديسمبر 2026 فيه 293 ملف لكل الموديلات.',
@@ -765,6 +771,7 @@ function seoRoute(req, res, pathname) {
       sendPage(res, 200, headBlock({
         title: g.h1 + ' · ' + (isEn ? 'Mktabet Softat' : SITE_NAME),
         desc: guideDesc,
+        image: ogImg('page-guide-' + g.slug),
         canonical: isEn ? enUrl : arUrl,
         altAr: arUrl, altEn: enUrl, lang: isEn ? 'en' : 'ar',
         jsonld: { '@context': 'https://schema.org', '@type': 'HowTo', name: g.h1, description: guideDesc,
@@ -841,6 +848,7 @@ function seoRoute(req, res, pathname) {
       title,
       desc,
       canonical,
+      image: ogImg('brand-' + b.id),
       altAr: arUrl, altEn: enUrl, lang: isEn ? 'en' : 'ar',
       jsonld: {
         '@context': 'https://schema.org',
@@ -885,6 +893,7 @@ function seoRoute(req, res, pathname) {
       name: f.title,
       description: desc,
       url: canonical,
+      image: ogImg('brand-' + f.brand),
       inLanguage: isEn ? 'en' : 'ar',
       datePublished: f.date || undefined,
       dateModified: f.date || undefined,

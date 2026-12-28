@@ -251,6 +251,8 @@ const SITE_URL = (process.env.SITE_URL || 'https://mktabetsoftat-production.up.r
 const SITE_NAME = 'مكتبة سوفتات';
 const SITE_TAGLINE = 'سوفت وملفات قنوات الرسيفرات';
 const OG_IMAGE = SITE_URL + '/og.png';
+const GUIDES = require('./content/guides.json');
+const NILESAT = require('./content/nilesat.json');
 const CHANNELS = ['https://t.me/MaktabetSoftat', 'https://whatsapp.com/channel/0029VbDMV7U96H4KPjAc8m09'];
 function orgLd() {
   return { '@type': 'Organization', name: SITE_NAME, alternateName: 'MktabetSoftat',
@@ -305,6 +307,67 @@ function sendPage(res, status, head, lang, body) {
   res.end(html);
 }
 
+
+/* ------------------------------ guides ----------------------------------- */
+function guideLinkify(text, isEn) {
+  return xh(text).replace(/\[\[a:([^|\]]+)\|([^\]]+)\]\]/g, (m, p, label) =>
+    '<a href="' + (isEn ? '/en' : '') + p + '">' + label + '</a>');
+}
+function guideBlocks(blocks, isEn) {
+  return (blocks || []).map((b) => {
+    if (b.t === 'ul') return '<ul>' + b.items.map((i) => '<li>' + guideLinkify(i, isEn) + '</li>').join('') + '</ul>';
+    if (b.t === 'ol') return '<ol>' + b.items.map((i) => '<li>' + guideLinkify(i, isEn) + '</li>').join('') + '</ol>';
+    return '<p>' + guideLinkify(b.text, isEn) + '</p>';
+  }).join('');
+}
+function nilesatHtml(isEn) {
+  const L = (p) => (isEn ? '/en' : '') + p;
+  const crumb = '<nav class="crumbs"><a href="' + L('/') + '">' + (isEn ? 'Home' : 'الرئيسية') + '</a> · <a href="' + L('/type/channels') + '">'
+    + (isEn ? 'Channel files' : 'ملفات القنوات') + '</a> · ' + (isEn ? 'Nile Sat 2026' : 'نايل سات 2026') + '</nav>';
+  const card = (it) => '<article class="dl-card"><h3>' + xh(it.title) + '</h3>'
+    + '<p class="dl-meta"><span dir="ltr">' + xh(it.file) + '</span> · <b dir="ltr">' + xh(it.mb) + '</b> ' + (isEn ? 'MB' : 'ميجا') + '</p>'
+    + '<p class="dl-md5">MD5: <span dir="ltr">' + xh(it.md5) + '</span></p>'
+    + '<a class="btn ink" href="' + xh(it.link) + '" target="_blank" rel="noopener nofollow">' + (isEn ? 'Download' : 'تحميل') + '</a></article>';
+  const singles = NILESAT.filter((x) => x.kind === 'single');
+  const bundle = NILESAT.filter((x) => x.kind === 'bundle');
+  return crumb + '<article class="guide nilesat">'
+    + '<h1>' + (isEn ? 'Nile Sat 2026 channel file — direct download' : 'ملف قنوات نايل سات 2026 — تحميل مباشر') + '</h1>'
+    + '<p class="deck">' + (isEn
+      ? 'The Nile Sat 2026 channel file, ready to load: pick the single file for your receiver first. It is small, and it is what most receivers need.'
+      : 'ملف قنوات نايل سات 2026 جاهز للتركيب. اختار الملف المنفرد اللي يناسب جهازك الأول: حجمه صغير، وهو اللي بيحتاجه أغلب الأجهزة.') + '</p>'
+    + '<h2>' + (isEn ? 'Single files' : 'الملفات المنفردة') + '</h2>'
+    + '<div class="dl-grid">' + singles.map(card).join('') + '</div>'
+    + '<h2>' + (isEn ? 'Full package' : 'الباكدج الكامل') + '</h2>'
+    + '<p>' + (isEn
+      ? 'If you want everything at once: 293 channel files for all the models in one package, 208 MB.'
+      : 'لو عايز كل حاجة مرة واحدة: 293 ملف قنوات لكل الموديلات في باكدج واحد، 208 ميجا.') + '</p>'
+    + '<div class="dl-grid">' + bundle.map(card).join('') + '</div>'
+    + '<section class="credit"><h2>' + (isEn ? 'Credit' : 'حقوق الملفات') + '</h2><p>'
+    + (isEn ? 'These channel files were collected by Samir Rashwan and published by Kimo Sat; the package itself carries the same notice.'
+            : 'الملفات دي جمعها <b>سمير رشوان</b> وطلعها <b>كيمو سات</b>، والباكدج نفسه فيه نفس التنويه. الحقوق لأصحابها.')
+    + '</p></section>'
+    + '<p class="guide-next"><a href="' + L('/guide/channels') + '">' + (isEn ? 'How to install a channel file, step by step' : 'طريقة تركيب ملف القنوات خطوة بخطوة') + '</a></p>'
+    + '</article>';
+}
+function bodyGuide(g, isEn) {
+  const L = (p) => (isEn ? '/en' : '') + p;
+  const crumb = '<nav class="crumbs"><a href="' + L('/') + '">' + (isEn ? 'Home' : 'الرئيسية') + '</a> · <a href="' + L('/guide/channels') + '">'
+    + (isEn ? 'Install guides' : 'أدلة التركيب') + '</a> · ' + xh(g.h1) + '</nav>';
+  const faq = (g.faq && g.faq.length)
+    ? '<section class="faq"><h2>' + (isEn ? 'Common questions' : 'أسئلة شائعة') + '</h2>'
+      + g.faq.map((f) => '<h3>' + xh(f.q) + '</h3><p>' + guideLinkify(f.a, isEn) + '</p>').join('') + '</section>'
+    : '';
+  const related = '<section class="guide-rel"><h2>' + (isEn ? 'Useful pages' : 'صفحات مفيدة') + '</h2><ul>'
+    + [['/nilesat', isEn ? 'Nile Sat channel files' : 'ملفات قنوات نايل سات'],
+       ['/type/channels', isEn ? 'All channel files' : 'كل ملفات القنوات'],
+       ['/loaders', isEn ? 'Receiver loaders' : 'اللودرات'],
+       ['/brands', isEn ? 'All brands' : 'كل الماركات']]
+      .map((x) => '<li><a href="' + L(x[0]) + '">' + xh(x[1]) + '</a></li>').join('') + '</ul></section>';
+  return crumb + '<article class="guide"><h1>' + xh(g.h1) + '</h1>' + guideBlocks(g.intro, isEn)
+    + g.sections.map((sec) => '<h2>' + xh(sec.h2) + '</h2>' + guideBlocks(sec.blocks, isEn)).join('')
+    + faq + related + '</article>';
+}
+
 function siteLd() {
   return { '@type': 'WebSite', name: SITE_NAME, alternateName: 'MktabetSoftat', url: SITE_URL + '/', inLanguage: 'ar', publisher: orgLd() };
 }
@@ -329,6 +392,12 @@ function sitemapXml() {
   for (const hp of ['/brands', '/type/channels', '/type/tools', '/loaders', '/offline', '/new', '/top']) {
     push(SITE_URL + hp, hubMod, 'daily', '0.7');
     push(SITE_URL + '/en' + hp, hubMod, 'daily', '0.5');
+  }
+  push(SITE_URL + '/nilesat', '', 'weekly', '0.9');
+  push(SITE_URL + '/en/nilesat', '', 'weekly', '0.6');
+  for (const g of GUIDES) {
+    push(SITE_URL + '/guide/' + g.slug, '', 'monthly', '0.8');
+    push(SITE_URL + '/en/guide/' + g.slug, '', 'monthly', '0.5');
   }
   push(SITE_URL + '/privacy', '', 'monthly', '0.3');
   push(SITE_URL + '/contact', '', 'monthly', '0.3');
@@ -375,6 +444,7 @@ function bodyHome(d, isEn) {
      ['/new', isEn ? 'Newest' : 'أحدث الملفات'], ['/top', isEn ? 'Most downloaded' : 'الأكثر تحميلًا']]
       .map((x) => '<li><a href="' + (isEn ? '/en' + x[0] : x[0]) + '">' + xh(x[1]) + '</a></li>').join('') + '</ul>' +
     '<footer><a href="/privacy">' + (isEn ? 'Privacy' : 'سياسة الخصوصية') + '</a> · <a href="/contact">' + (isEn ? 'Contact' : 'اتصل بنا') + '</a>'
+    + ' · <a href="' + (isEn ? '/en/guide/channels' : '/guide/channels') + '">' + (isEn ? 'Install guides' : 'أدلة التركيب') + '</a>'
     + ' · <a href="' + CHANNELS[0] + '" target="_blank" rel="noopener">' + (isEn ? 'Telegram channel' : 'قناة تيليجرام') + '</a>'
     + ' · <a href="' + CHANNELS[1] + '" target="_blank" rel="noopener">' + (isEn ? 'WhatsApp channel' : 'قناة واتساب') + '</a></footer>';
 }
@@ -527,6 +597,49 @@ function seoRoute(req, res, pathname) {
       jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: isEn ? h[1] : h[0], url: isEn ? enUrl : arUrl, isPartOf: siteLd() }
     }), isEn ? 'en' : 'ar', pathname === '/privacy' ? bodyLegal(isEn, 'privacy') : pathname === '/contact' ? bodyLegal(isEn, 'contact') : bodyHub(readDB(), pathname, isEn));
     return true;
+  }
+
+  // ---- Nile Sat 2026 channel files landing page
+  if (pathname === '/nilesat' || pathname === '/en/nilesat') {
+    const arUrl = SITE_URL + '/nilesat', enUrl = SITE_URL + '/en/nilesat';
+    const t = isEn ? 'Nile Sat 2026 channel file - direct download' : 'ملف قنوات نايل سات 2026 — تحميل مباشر';
+    sendPage(res, 200, headBlock({
+      title: t + ' · ' + (isEn ? 'Mktabet Softat' : SITE_NAME),
+      desc: isEn
+        ? 'Download the Nile Sat 2026 channel file: single Sunplus Daky files in Arabic, English and moving background, plus the full Kimo Sat December 2026 package of 293 files.'
+        : 'تحميل ملف قنوات نايل سات 2026: ملفات صن بلص داكي عربي وانجليزي ومتحرك، وباكدج كيمو سات ديسمبر 2026 فيه 293 ملف لكل الموديلات.',
+      canonical: isEn ? enUrl : arUrl,
+      altAr: arUrl, altEn: enUrl, lang: isEn ? 'en' : 'ar',
+      jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: t, url: isEn ? enUrl : arUrl,
+        inLanguage: isEn ? 'en' : 'ar', isPartOf: siteLd(), publisher: orgLd(),
+        hasPart: NILESAT.map((x) => ({ '@type': 'CreativeWork', name: x.title, contentSize: String(x.bytes) + ' bytes', sameAs: x.link })) }
+    }), isEn ? 'en' : 'ar', nilesatHtml(isEn));
+    return true;
+  }
+  if (pathname === '/api/nilesat' && method === 'GET') return sendJSON(res, 200, { items: NILESAT });
+
+  // ---- install guides: their own head, canonical, hreflang and JSON-LD
+  const gm = pathname.match(/^(?:\/en)?\/guide\/([a-z0-9-]+)\/?$/);
+  if (gm) {
+    const g = GUIDES.find((x) => x.slug === gm[1]);
+    if (g) {
+      const arUrl = SITE_URL + '/guide/' + g.slug, enUrl = SITE_URL + '/en/guide/' + g.slug;
+      const guideDesc = (g.intro && g.intro[0] && g.intro[0].text ? g.intro[0].text : g.h1).replace(/\[\[a:([^|\]]+)\|([^\]]+)\]\]/g, '$2').slice(0, 200);
+      sendPage(res, 200, headBlock({
+        title: g.h1 + ' · ' + (isEn ? 'Mktabet Softat' : SITE_NAME),
+        desc: guideDesc,
+        canonical: isEn ? enUrl : arUrl,
+        altAr: arUrl, altEn: enUrl, lang: isEn ? 'en' : 'ar',
+        jsonld: { '@context': 'https://schema.org', '@type': 'HowTo', name: g.h1, description: guideDesc,
+          url: isEn ? enUrl : arUrl, inLanguage: isEn ? 'en' : 'ar', isPartOf: siteLd(), publisher: orgLd() }
+      }), isEn ? 'en' : 'ar', bodyGuide(g, isEn));
+      return true;
+    }
+  }
+  if (pathname.indexOf('/api/guide/') === 0) {
+    const g = GUIDES.find((x) => x.slug === pathname.slice('/api/guide/'.length).replace(/\/$/, ''));
+    if (g) return sendJSON(res, 200, g);
+    return sendJSON(res, 404, { ok: false });
   }
 
   if (pathname === '/admin') {

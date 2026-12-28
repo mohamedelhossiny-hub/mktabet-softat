@@ -379,7 +379,7 @@ function footer() {
   return `<footer class="foot">
     <span class="fname">مكتبة سوفتات</span><span class="fen">MKTABETSOFTAT</span>
     <div class="foot-chan"><a class="chan-link chan--tg" href="${CH_TG}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-tg"/></svg><span>قناة تيليجرام</span></a><a class="chan-link chan--wa" href="${CH_WA}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg><span>قناة واتساب</span></a></div>
-    <div class="foot-links"><a href="${L('/brands')}">الأقسام</a><a href="${L('/new')}">أحدث الملفات</a><a href="${L('/top')}">الأكثر تحميلًا</a><a href="${L('/search')}">بحث</a><a href="${L('/account')}">حسابي</a><a href="${L('/privacy')}">سياسة الخصوصية</a><a href="${L('/contact')}">اتصل بنا</a><a href="${L('/admin')}">لوحة التحكم</a></div>
+    <div class="foot-links"><a href="${L('/brands')}">الأقسام</a><a href="${L('/new')}">أحدث الملفات</a><a href="${L('/top')}">الأكثر تحميلًا</a><a href="${L('/search')}">بحث</a><a href="${L('/account')}">حسابي</a><a href="${L('/guide/channels')}">أدلة التركيب</a><a href="${L('/privacy')}">سياسة الخصوصية</a><a href="${L('/contact')}">اتصل بنا</a><a href="${L('/admin')}">لوحة التحكم</a></div>
     <div>© ${new Date().getFullYear()} مكتبة سوفتات · كل الحقوق محفوظة</div>
     <div class="fine">تقدر تضيف الموقع على شاشة موبايلك من قائمة المتصفح: إضافة إلى الشاشة الرئيسية.</div>
   </footer>`;
@@ -997,6 +997,73 @@ function viewAdmin() {
   ${footer()}`;
 }
 
+/* ------------------------------- guides --------------------------------- */
+function guideLink(text) {
+  return esc(text).replace(/\[\[a:([^|\]]+)\|([^\]]+)\]\]/g, (m, p, label) => `<a href="${L(p)}">${label}</a>`);
+}
+function guideBlocks(blocks) {
+  return (blocks || []).map((b) => {
+    if (b.t === 'ul') return '<ul>' + b.items.map((i) => `<li>${guideLink(i)}</li>`).join('') + '</ul>';
+    if (b.t === 'ol') return '<ol>' + b.items.map((i) => `<li>${guideLink(i)}</li>`).join('') + '</ol>';
+    return `<p>${guideLink(b.text)}</p>`;
+  }).join('');
+}
+function guideHtml(g) {
+  const faq = (g.faq && g.faq.length)
+    ? `<section class="faq"><h2>${isEN() ? 'Common questions' : 'أسئلة شائعة'}</h2>`
+      + g.faq.map((f) => `<h3>${esc(f.q)}</h3><p>${guideLink(f.a)}</p>`).join('') + '</section>'
+    : '';
+  const related = `<section class="guide-rel"><h2>${isEN() ? 'Useful pages' : 'صفحات مفيدة'}</h2><ul>`
+    + [['/nilesat', isEN() ? 'Nile Sat channel files' : 'ملفات قنوات نايل سات'],
+       ['/type/channels', isEN() ? 'All channel files' : 'كل ملفات القنوات'],
+       ['/loaders', isEN() ? 'Receiver loaders' : 'اللودرات'],
+       ['/brands', isEN() ? 'All brands' : 'كل الماركات']]
+      .map((x) => `<li><a href="${L(x[0])}">${esc(x[1])}</a></li>`).join('') + '</ul></section>';
+  return `<nav class="crumbs"><a href="${L('/')}">${isEN() ? 'Home' : 'الرئيسية'}</a> · <a href="${L('/guide/channels')}">${isEN() ? 'Install guides' : 'أدلة التركيب'}</a> · ${esc(g.h1)}</nav>`
+    + `<article class="guide"><h1>${esc(g.h1)}</h1>` + guideBlocks(g.intro)
+    + g.sections.map((sec) => `<h2>${esc(sec.h2)}</h2>` + guideBlocks(sec.blocks)).join('')
+    + faq + related + '</article>';
+}
+function nilesatCard(it) {
+  return `<article class="dl-card"><h3>${esc(it.title)}</h3>`
+    + `<p class="dl-meta"><span dir="ltr">${esc(it.file)}</span> · <b dir="ltr">${esc(it.mb)}</b> ${isEN() ? 'MB' : 'ميجا'}</p>`
+    + `<p class="dl-md5">MD5: <span dir="ltr">${esc(it.md5)}</span></p>`
+    + `<a class="btn ink" href="${esc(it.link)}" target="_blank" rel="noopener nofollow">${isEN() ? 'Download' : 'تحميل'}</a></article>`;
+}
+function viewNilesat() {
+  const box = `<div data-nilesat><p class="muted">…</p></div>`;
+  fetch('/api/nilesat', { cache: 'no-cache' }).then((r) => r.json()).then((d) => {
+    const el = document.querySelector('[data-nilesat]');
+    if (!el || !d || !d.items) return;
+    const singles = d.items.filter((x) => x.kind === 'single');
+    const bundle = d.items.filter((x) => x.kind === 'bundle');
+    el.outerHTML = `<nav class="crumbs"><a href="${L('/')}">${isEN() ? 'Home' : 'الرئيسية'}</a> · <a href="${L('/type/channels')}">${isEN() ? 'Channel files' : 'ملفات القنوات'}</a> · ${isEN() ? 'Nile Sat 2026' : 'نايل سات 2026'}</nav>`
+      + `<article class="guide nilesat"><h1>${isEN() ? 'Nile Sat 2026 channel file — direct download' : 'ملف قنوات نايل سات 2026 — تحميل مباشر'}</h1>`
+      + `<p class="deck">${isEN() ? 'The Nile Sat 2026 channel file, ready to load: pick the single file for your receiver first. It is small, and it is what most receivers need.' : 'ملف قنوات نايل سات 2026 جاهز للتركيب. اختار الملف المنفرد اللي يناسب جهازك الأول: حجمه صغير، وهو اللي بيحتاجه أغلب الأجهزة.'}</p>`
+      + `<h2>${isEN() ? 'Single files' : 'الملفات المنفردة'}</h2><div class="dl-grid">${singles.map(nilesatCard).join('')}</div>`
+      + `<h2>${isEN() ? 'Full package' : 'الباكدج الكامل'}</h2><p>${isEN() ? 'If you want everything at once: 293 channel files for all the models in one package, 208 MB.' : 'لو عايز كل حاجة مرة واحدة: 293 ملف قنوات لكل الموديلات في باكدج واحد، 208 ميجا.'}</p>`
+      + `<div class="dl-grid">${bundle.map(nilesatCard).join('')}</div>`
+      + `<section class="credit"><h2>${isEN() ? 'Credit' : 'حقوق الملفات'}</h2><p>${isEN() ? 'These channel files were collected by Samir Rashwan and published by Kimo Sat; the package itself carries the same notice.' : 'الملفات دي جمعها <b>سمير رشوان</b> وطلعها <b>كيمو سات</b>، والباكدج نفسه فيه نفس التنويه. الحقوق لأصحابها.'}</p></section>`
+      + `<p class="guide-next"><a href="${L('/guide/channels')}">${isEN() ? 'How to install a channel file, step by step' : 'طريقة تركيب ملف القنوات خطوة بخطوة'}</a></p></article>`;
+    document.title = (isEN() ? 'Nile Sat 2026 channel file — direct download' : 'ملف قنوات نايل سات 2026 — تحميل مباشر') + ' · ' + (isEN() ? 'Mktabet Softat' : 'مكتبة سوفتات');
+  }).catch(() => {});
+  return box + footer();
+}
+function viewGuide(slug) {
+  const box = `<div data-guide="${esc(slug)}"><p class="muted">…</p></div>`;
+  fetch('/api/guide/' + encodeURIComponent(slug), { cache: 'no-cache' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((g) => {
+      const el = document.querySelector('[data-guide]');
+      if (!el) return;
+      if (!g || !g.h1) { el.outerHTML = `<div class="sempty"><b>${isEN() ? 'Guide not found' : 'الدليل مش موجود'}</b><span><a href="${L('/guide/channels')}">${isEN() ? 'All guides' : 'كل الأدلة'}</a></span></div>`; return; }
+      el.outerHTML = guideHtml(g);
+      document.title = g.h1 + ' · ' + (isEN() ? 'Mktabet Softat' : 'مكتبة سوفتات');
+    })
+    .catch(() => {});
+  return box + footer();
+}
+
 /* ------------------------------- router --------------------------------- */
 function setNav(name) {
   document.querySelectorAll('#tabbar a').forEach((a) => a.classList.toggle('on', a.dataset.nav === name));
@@ -1008,8 +1075,8 @@ function currentPath() {
   const hsh = location.hash.replace(/^#/, '');
   if (hsh) return hsh;
   const p = (location.pathname.replace(/^\/en(?=\/|$)/, '').replace(/\/+$/, '')) || '/';
-  const STATIC_ROUTES = ['/brands', '/search', '/new', '/top', '/type/channels', '/type/tools', '/loaders', '/offline', '/privacy', '/contact', '/account', '/admin'];
-  if (/^\/(brand|f)\/[^/]+$/.test(p) || STATIC_ROUTES.indexOf(p) !== -1) return p + location.search;
+  const STATIC_ROUTES = ['/brands', '/search', '/new', '/top', '/type/channels', '/type/tools', '/loaders', '/offline', '/privacy', '/contact', '/account', '/admin', '/nilesat'];
+  if (/^\/(brand|f|guide)\/[^/]+$/.test(p) || STATIC_ROUTES.indexOf(p) !== -1) return p + location.search;
   return '/';
 }
 
@@ -1106,6 +1173,8 @@ function route() {
   else if (parts[0] === 'type' && parts[1] === 'tools') { html = viewList('tools'); }
   else if (parts[0] === 'loaders') { html = viewList('loaders'); }
   else if (parts[0] === 'offline') { html = viewOffline(); }
+  else if (parts[0] === 'guide') { html = viewGuide(parts[1] || 'channels'); }
+  else if (parts[0] === 'nilesat') { html = viewNilesat(); }
   else { html = viewHome(); }
   app().innerHTML = html;
   mountStickyAd();

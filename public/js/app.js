@@ -289,19 +289,7 @@ function wireInstall() {
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
   const show = () => { if (!standalone && !dismissed) bar.hidden = false; };
 
-/* وحدة 300×250 للديسكتوب (شبكة أدسترّا) — مخفية على الموبايل */
-const adDesk = () => {
-  if (AD.mode !== 'network') return '';
-  const unit = AD.network.banner.large;
-  return `<aside class="ad ad--desk" data-ad="300 × 250" aria-label="مساحة إعلانية">
-    <b class="ad__label">إعلان</b>
-    <div class="ad__slot ad__slot--net">
-      <iframe title="إعلان" scrolling="no" loading="lazy" width="${unit.width}" height="${unit.height}"
-              style="border:0;width:${unit.width}px;height:${unit.height}px;display:block"
-              srcdoc="${esc(netSnippet(unit))}"></iframe>
-    </div>
-  </aside>`;
-};
+
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; show(); });
   window.addEventListener('appinstalled', () => {
     bar.hidden = true;
@@ -430,6 +418,19 @@ function adHero() {
       </svg>
     </div>
   </section>`;
+}
+
+function adDesk() {
+  if (AD.mode !== 'network') return '';
+  const unit = AD.network.banner.large;
+  return `<aside class="ad ad--desk" data-ad="300 × 250" aria-label="مساحة إعلانية">
+    <b class="ad__label">إعلان</b>
+    <div class="ad__slot ad__slot--net">
+      <iframe title="إعلان" scrolling="no" loading="lazy" width="${unit.width}" height="${unit.height}"
+              style="border:0;width:${unit.width}px;height:${unit.height}px;display:block"
+              srcdoc="${esc(netSnippet(unit))}"></iframe>
+    </div>
+  </aside>`;
 }
 
 function viewHome() {

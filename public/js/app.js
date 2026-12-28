@@ -184,6 +184,45 @@ function applyTheme(theme) {
   if (meta) meta.setAttribute('content', theme === 'dark' ? '#0F1220' : '#FCFBF8');
 }
 
+let deferredInstall = null;
+
+function wireInstall() {
+  const bar = document.getElementById('installbar');
+  const btn = document.getElementById('installbtn');
+  const txt = document.getElementById('installtext');
+  const x = document.getElementById('installdismiss');
+  if (!bar || !btn) return;
+  const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  let dismissed = false;
+  try { dismissed = localStorage.getItem('sofa_install_dismissed') === '1'; } catch (_) {}
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const show = () => { if (!standalone && !dismissed) bar.hidden = false; };
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; show(); });
+  window.addEventListener('appinstalled', () => {
+    bar.hidden = true;
+    try { localStorage.setItem('sofa_install_dismissed', '1'); } catch (_) {}
+  });
+  if (ios) { if (txt) txt.textContent = 'ثبّت التطبيق: من سفاري اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»'; btn.hidden = true; show(); }
+  else if (deferredInstall) show();
+  if (!btn.dataset.wired) {
+    btn.dataset.wired = '1';
+    btn.addEventListener('click', async () => {
+      if (!deferredInstall) return;
+      deferredInstall.prompt();
+      try { await deferredInstall.userChoice; } catch (_) {}
+      deferredInstall = null;
+      bar.hidden = true;
+    });
+  }
+  if (x && !x.dataset.wired) {
+    x.dataset.wired = '1';
+    x.addEventListener('click', () => {
+      bar.hidden = true;
+      try { localStorage.setItem('sofa_install_dismissed', '1'); } catch (_) {}
+    });
+  }
+}
+
 function wireTheme() {
   const btn = document.getElementById('themetoggle');
   const cur = document.documentElement.getAttribute('data-theme') || 'light';
@@ -957,6 +996,7 @@ function uploadFile(e) {
     setTimeout(() => bootEl.remove(), 260);
   }
   wireTheme();
+  wireInstall();
   wireShare();
   mountPopunder();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

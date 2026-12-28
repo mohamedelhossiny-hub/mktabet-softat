@@ -382,18 +382,38 @@ function viewBrand(id, params) {
   ${footer()}`;
 }
 
+function isLoader(f) {
+  return /loader|لودر/i.test(`${f.title || ''} ${f.model || ''} ${f.original || ''}`);
+}
+
 function viewList(kind) {
   let files = state.files.slice();
   let title = 'أحدث الملفات';
   let sub = '';
+  let chips = '';
   if (kind === 'top') { files = byTop(files).slice(0, 20); title = 'الأكثر تحميلًا'; sub = 'أعلى 20 ملف في عدد التحميلات'; }
   else if (kind === 'channels') { files = newest(files.filter((f) => f.type === 'channels')); title = 'ملفات القنوات'; sub = 'كل ملفات القنوات مرتبة بالأحدث'; }
-  else if (kind === 'tools') { files = newest(files.filter((f) => f.type === 'tools')); title = 'برامج وأدوات'; sub = 'أدوات ولودرات بتشتغل على الكمبيوتر مش على الرسيفر'; }
+  else if (kind === 'tools' || kind === 'loaders') {
+    const tools = files.filter((f) => f.type === 'tools');
+    const loaders = tools.filter(isLoader);
+    const others = tools.filter((f) => !isLoader(f));
+    if (kind === 'loaders') {
+      files = newest(loaders);
+      title = 'لودرات';
+      sub = 'برامج تفليش الرسيفر من الكمبيوتر (ويندوز) — مش بتتحط على الرسيفر';
+    } else {
+      files = newest(tools);
+      title = 'برامج وأدوات';
+      sub = 'أدوات ولودرات بتشتغل على الكمبيوتر مش على الرسيفر';
+    }
+    chips = `<div class="modelrow"><a class="${kind === 'tools' ? 'on' : ''}" href="#/type/tools">كل البرامج (${tools.length})</a><a class="${kind === 'loaders' ? 'on' : ''}" href="#/loaders">لودرات (${loaders.length})</a>${kind === 'tools' ? `<a href="#/type/tools" class="plain">برامج أخرى (${others.length})</a>` : ''}</div>`;
+  }
   else { files = newest(files); sub = 'كل الملفات مرتبة بتاريخ الإصدار'; }
   return `${backLink('الرئيسية', '#/')}
-  <div class="kicker">${kind === 'channels' ? 'ملفات قنوات' : kind === 'tools' ? 'برامج' : kind === 'top' ? 'الترتيب' : 'الأرشيف'}</div>
+  <div class="kicker">${kind === 'channels' ? 'ملفات قنوات' : kind === 'tools' ? 'برامج' : kind === 'loaders' ? 'لودر' : kind === 'top' ? 'الترتيب' : 'الأرشيف'}</div>
   <h1>${title}</h1>
   <p class="deck">${sub} · ${files.length} ملف</p>
+  ${chips}
   <section class="sec">
     <div class="shead"><h2>${title}</h2><span>${files.length} ملف</span></div>
     ${rows(files)}
@@ -608,6 +628,7 @@ function route() {
   else if (parts[0] === 'top') { html = viewList('top'); }
   else if (parts[0] === 'type' && parts[1] === 'channels') { html = viewList('channels'); }
   else if (parts[0] === 'type' && parts[1] === 'tools') { html = viewList('tools'); }
+  else if (parts[0] === 'loaders') { html = viewList('loaders'); }
   else { html = viewHome(); }
   app().innerHTML = html;
   document.title = titleFor(parts);
@@ -627,6 +648,7 @@ function titleFor(parts) {
   if (parts[0] === 'new') return 'أحدث الملفات · ' + SITE;
   if (parts[0] === 'top') return 'الأكثر تحميلًا · ' + SITE;
   if (parts[0] === 'type') return 'ملفات القنوات · ' + SITE;
+  if (parts[0] === 'loaders') return 'لودرات · ' + SITE;
   return SITE;
 }
 

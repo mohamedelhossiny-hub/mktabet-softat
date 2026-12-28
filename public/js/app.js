@@ -94,46 +94,64 @@ function brandRow(b) {
 
 /* ---------------- إعلانات: نقطة التبديل الوحيدة ---------------- */
 const AD = {
-  mode: 'house', // 'house' = كرييتيف المكتبة | 'network' = شبكة إعلانية (أدسترّا)
+  mode: 'network', // 'house' = كرييتيف المكتبة | 'network' = شبكة إعلانية (أدسترّا)
   house: { href: '#/new', img: '/img/ad-d1-wide.png', alt: 'مكتبة سوفتات' },
-  // كل مكان في الصفحة له شكل ولون مختلف، والتبديل لشبكة إعلانية بيحصل من mode واحد
   variants: {
     v1: { kind: 'img' },
     v2: { kind: 'text', bg: 'linear-gradient(135deg,#07332f,#0f7a6c)', ink: '#eafff9', accent: '#7ff0d4', title: 'ملفات القنوات جاهزة للتحميل', sub: 'شغّل الفلاشة وابحث تلقائي', href: '#/type/channels', glyph: '📡' },
     v3: { kind: 'text', bg: 'linear-gradient(135deg,#4a2a05,#a76a12)', ink: '#fff8ec', accent: '#ffd79a', title: 'اللودرات وأدوات الكمبيوتر', sub: 'تفليش الرسيفر من الويندوز', href: '#/loaders', glyph: '🛠' },
     v4: { kind: 'text', bg: 'linear-gradient(135deg,#141a33,#2f3f6b)', ink: '#eef1ff', accent: '#b9c6ff', title: 'بتدوّر على موديل معيّن؟', sub: 'اكتب الموديل في البحث وهتلاقيه', href: '#/new', glyph: '🔍' }
   },
-  // لما تتوافق أدسترّا: بدّل mode لـ 'network' وحط سكربت الوحدة هنا (نفس المقاس، بدون تعديل تصميم)
-  network: { script: '' }
+  // شبكة أدسترّا: كل وحدة في iframe معزول حتى لا تتصادم المتغيرات بين البنرات
+  network: {
+    banner: {
+      small: { key: 'ec8caa9d9840e405b759459acaccc162', width: 320, height: 50 },
+      large: { key: 'c0dd717d1865b23fbc107c0e15c336d1', width: 300, height: 250 }
+    },
+    popunder: 'https://accountut.com/1/6ab6b0b844b6f66f688411bf129a5896'
+  }
 };
+
+const netSnippet = (u) => `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}</style></head><body>
+<script>atOptions=${JSON.stringify({ key: u.key, format: 'iframe', height: u.height, width: u.width, params: {} })};</script>
+<script data-cfasync="false" src="https://bellnewyork.org/22/${u.key}"><\/script>
+</body></html>`;
+
 const adSlot = (size, variant) => {
-  const net = AD.mode === 'network' && AD.network.script;
+  const net = AD.mode === 'network';
   const v = AD.variants[variant] || AD.variants.v1;
-  const body = v.kind === 'img'
-    ? `<a class="ad__slot" href="${AD.house.href}"><img src="${AD.house.img}" alt="${AD.house.alt}" width="1600" height="600" loading="lazy" decoding="async"></a>`
-    : `<a class="ad__slot ad__slot--house" href="${v.href}" style="background:${v.bg};color:${v.ink}">
-         <span class="ad__glyph" aria-hidden="true">${v.glyph}</span>
-         <span class="ad__txt"><b>${v.title}</b><i style="color:${v.accent}">${v.sub}</i></span>
-       </a>`;
+  const unit = size && size.indexOf('728') === 0 ? AD.network.banner.large : AD.network.banner.small;
+  const body = net
+    ? `<div class="ad__slot ad__slot--net" data-net-slot="${size}" style="aspect-ratio:${unit.width}/${unit.height}">
+         <iframe title="إعلان" scrolling="no" loading="lazy" style="border:0;width:100%;height:100%;display:block"
+                 srcdoc="${esc(netSnippet(unit))}"></iframe>
+       </div>`
+    : v.kind === 'img'
+      ? `<a class="ad__slot" href="${AD.house.href}"><img src="${AD.house.img}" alt="${AD.house.alt}" width="1600" height="600" loading="lazy" decoding="async"></a>`
+      : `<a class="ad__slot ad__slot--house" href="${v.href}" style="background:${v.bg};color:${v.ink}">
+           <span class="ad__glyph" aria-hidden="true">${v.glyph}</span>
+           <span class="ad__txt"><b>${v.title}</b><i style="color:${v.accent}">${v.sub}</i></span>
+         </a>`;
   return `<aside class="ad" data-ad="${size}" aria-label="مساحة إعلانية">
     <b class="ad__label">إعلان</b>
-    ${net ? `<div class="ad__slot ad__slot--net" data-net-slot="${size}"></div>` : body}
+    ${body}
   </aside>`;
 };
-function mountAds() {
-  if (AD.mode !== 'network' || !AD.network.script) return;
-  document.querySelectorAll('[data-net-slot]').forEach((el) => {
-    if (el.dataset.done) return;
-    el.dataset.done = '1';
-    el.innerHTML = AD.network.script;
-    el.querySelectorAll('script').forEach((old) => {
-      const s = document.createElement('script');
-      for (const a of old.attributes) s.setAttribute(a.name, a.value);
-      s.text = old.textContent;
-      old.replaceWith(s);
-    });
-  });
+
+function mountPopunder() {
+  if (AD.mode !== 'network' || !AD.network.popunder) return;
+  if (sessionStorage.getItem('ad_pop') === '1') return;
+  const fire = (e) => {
+    if (sessionStorage.getItem('ad_pop') === '1') return;
+    const t = e.target;
+    if (t && t.closest && t.closest('a,button')) return; // keep real navigation clean
+    sessionStorage.setItem('ad_pop', '1');
+    window.open(AD.network.popunder, '_blank', 'noopener');
+  };
+  document.addEventListener('click', fire, { once: true });
 }
+
+function mountAds() { /* الوحدات بقت في iframe معزول، مش محتاجة حقن سكربتات */ }
 
 function footer() {
   return `<footer class="foot">
@@ -830,6 +848,7 @@ function uploadFile(e) {
     bootEl.classList.add('off');
     setTimeout(() => bootEl.remove(), 260);
   }
+  mountPopunder();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   }

@@ -973,7 +973,7 @@ function seoRoute(req, res, pathname) {
     altAr: arUrl, altEn: enUrl, lang: isEn ? 'en' : 'ar',
     ogType: 'article',
     noindex: !!f.hidden,
-    jsonld: Object.assign({
+    jsonld: [Object.assign({
       '@context': 'https://schema.org',
       '@type': isSoft ? 'SoftwareApplication' : 'CreativeWork',
       name: f.title,
@@ -988,7 +988,16 @@ function seoRoute(req, res, pathname) {
       about: { '@type': 'Brand', name: b.ar, alternateName: b.en || undefined }
     }, isSoft
       ? { applicationCategory: 'UtilitiesApplication', operatingSystem: 'Receiver firmware', softwareVersion: f.version || undefined, fileSize: String(f.size || '') + ' bytes' }
-      : { encodingFormat: 'application/octet-stream', contentSize: String(f.size || '') + ' bytes' })
+      : { encodingFormat: 'application/octet-stream', contentSize: String(f.size || '') + ' bytes' }),
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: isEn ? 'Home' : 'الرئيسية', item: SITE_URL + (isEn ? '/en/' : '/') },
+        { '@type': 'ListItem', position: 2, name: isEn ? (b.en || b.ar) : b.ar, item: SITE_URL + (isEn ? '/en' : '') + '/brand/' + encodeURIComponent(b.id) },
+        { '@type': 'ListItem', position: 3, name: f.title, item: canonical }
+      ]
+    }]
   }), isEn ? 'en' : 'ar', bodyFile(d, f, isEn));
   return true;
 }

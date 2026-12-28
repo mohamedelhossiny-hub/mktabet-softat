@@ -289,8 +289,7 @@ function adHero() {
   return `
   <section class="ad-hero" aria-label="مكتبة سوفتات">
     <div class="ad-hero__copy">
-      <div class="ad-hero__wordmark">Mktabet Softat</div>
-      <h1 class="ad-hero__name"><span class="hw1">مكتبة</span><span class="hw2">سوفتات</span><i class="hwdot" aria-hidden="true"></i></h1>
+      <h1 class="ad-hero__name"><span class="hw1">مكتبة</span><span class="hw2">سوفتات</span></h1>
       <p class="ad-hero__support">سوفت وملفات قنوات محدّثة لكل ماركة وموديل، تنزيل مباشر وشرح تركيب على شاشة واحدة.</p>
       <a class="ad-hero__cta" id="adcta" href="#/new">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7.4 11.2L12 15.8l4.6-4.6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19.4h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>

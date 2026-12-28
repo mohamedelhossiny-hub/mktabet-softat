@@ -242,6 +242,183 @@ function uploadAuthOK(req) {
   return uploadTokenMatches(token);
 }
 
+
+/* ---------------------------------- seo ----------------------------------- */
+const SITE_URL = (process.env.SITE_URL || 'https://mktabetsoftat-production.up.railway.app').replace(/\/+$/, '');
+const SITE_NAME = 'مكتبة سوفتات';
+const SITE_TAGLINE = 'سوفت وملفات قنوات الرسيفرات';
+const OG_IMAGE = SITE_URL + '/og.png';
+let __indexTpl = null;
+function indexTemplate() {
+  if (__indexTpl == null) __indexTpl = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
+  return __indexTpl;
+}
+const xh = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const trimTo = (v, n) => { const t = String(v || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trim() + '…' : t; };
+
+function headBlock(o) {
+  const ld = o.jsonld ? '<script type="application/ld+json">' + JSON.stringify(o.jsonld).replace(/</g, '\\u003c') + '</script>' : '';
+  return [
+    '<title>' + xh(o.title) + '</title>',
+    '<meta name="description" content="' + xh(o.desc) + '">',
+    '<link rel="canonical" href="' + xh(o.canonical) + '">',
+    '<link rel="alternate" hreflang="ar" href="' + xh(o.canonical) + '">',
+    '<link rel="alternate" hreflang="x-default" href="' + xh(o.canonical) + '">',
+    '<meta name="robots" content="' + (o.noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large') + '">',
+    '<meta property="og:type" content="' + (o.ogType || 'website') + '">',
+    '<meta property="og:site_name" content="' + xh(SITE_NAME) + '">',
+    '<meta property="og:locale" content="ar_EG">',
+    '<meta property="og:title" content="' + xh(o.title) + '">',
+    '<meta property="og:description" content="' + xh(o.desc) + '">',
+    '<meta property="og:url" content="' + xh(o.canonical) + '">',
+    '<meta property="og:image" content="' + xh(OG_IMAGE) + '">',
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
+    '<meta property="og:image:alt" content="' + xh(SITE_NAME + ' — ' + SITE_TAGLINE) + '">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    '<meta name="twitter:title" content="' + xh(o.title) + '">',
+    '<meta name="twitter:description" content="' + xh(o.desc) + '">',
+    '<meta name="twitter:image" content="' + xh(OG_IMAGE) + '">',
+    ld
+  ].join('\n');
+}
+
+function sendPage(res, status, head) {
+  const html = indexTemplate().replace(/<!--SEO:HEAD-->[\s\S]*?<!--\/SEO:HEAD-->/, '<!--SEO:HEAD-->\n' + head + '\n<!--/SEO:HEAD-->');
+  res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Length': Buffer.byteLength(html) });
+  res.end(html);
+}
+
+function siteLd() {
+  return { '@type': 'WebSite', name: SITE_NAME, alternateName: 'MktabetSoftat', url: SITE_URL + '/', inLanguage: 'ar' };
+}
+
+let __smCache = { at: 0, xml: '' };
+function sitemapXml() {
+  if (__smCache.xml && Date.now() - __smCache.at < 300000) return __smCache.xml;
+  const d = readDB();
+  const visible = d.files.filter((f) => !f.demo && !f.hidden);
+  const byBrand = new Map();
+  for (const f of visible) {
+    const cur = byBrand.get(f.brand);
+    if (!cur || (f.date || '') > cur) byBrand.set(f.brand, f.date || '');
+  }
+  const newest = visible.reduce((m, f) => ((f.date || '') > m ? f.date : m), '');
+  const out = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'];
+  const push = (loc, lastmod, cf, pr) => {
+    out.push('<url><loc>' + xh(loc) + '</loc>' + (lastmod ? '<lastmod>' + xh(lastmod) + '</lastmod>' : '') + (cf ? '<changefreq>' + cf + '</changefreq>' : '') + (pr ? '<priority>' + pr + '</priority>' : '') + '</url>');
+  };
+  push(SITE_URL + '/', newest, 'daily', '1.0');
+  for (const b of d.brands) {
+    if (!byBrand.has(b.id)) continue;
+    push(SITE_URL + '/brand/' + encodeURIComponent(b.id), byBrand.get(b.id), 'daily', '0.8');
+  }
+  for (const f of visible) push(SITE_URL + '/f/' + encodeURIComponent(f.id), f.date || '', 'weekly', '0.6');
+  out.push('</urlset>');
+  __smCache = { at: Date.now(), xml: out.join('\n') };
+  return __smCache.xml;
+}
+
+function seoRoute(req, res, pathname) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false;
+
+  if (pathname === '/robots.txt') {
+    const body = ['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Disallow: /download/', '', 'Sitemap: ' + SITE_URL + '/sitemap.xml', ''].join('\n');
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+    res.end(body);
+    return true;
+  }
+
+  if (pathname === '/sitemap.xml') {
+    const xml = sitemapXml();
+    res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+    res.end(xml);
+    return true;
+  }
+
+  const mBrand = pathname.match(/^\/brand\/([^/]+)\/?$/);
+  const mFile = pathname.match(/^\/f\/([^/]+)\/?$/);
+  const isSearch = /^\/search\/?$/.test(pathname);
+  if (!mBrand && !mFile && !isSearch) return false;
+
+  const d = readDB();
+
+  if (isSearch) {
+    sendPage(res, 200, headBlock({
+      title: 'بحث · ' + SITE_NAME,
+      desc: 'دوّر في مكتبة سوفتات بالماركة أو الموديل أو نوع الملف: سوفت وير وملفات قنوات لرسيفرات إيكولينك، كيوماكس، ستارسات، تايجر وغيرها.',
+      canonical: SITE_URL + '/search',
+      noindex: true,
+      jsonld: { '@context': 'https://schema.org', '@type': 'SearchResultsPage', name: 'بحث · ' + SITE_NAME, url: SITE_URL + '/search', isPartOf: siteLd() }
+    }));
+    return true;
+  }
+
+  if (mBrand) {
+    const slug = decodeURIComponent(mBrand[1]);
+    const b = d.brands.find((x) => String(x.id).toLowerCase() === slug.toLowerCase());
+    if (!b) { sendPage(res, 404, headBlock({ title: 'الصفحة غير موجودة · ' + SITE_NAME, desc: 'الماركة دي مش موجودة في مكتبة سوفتات.', canonical: SITE_URL + '/', noindex: true })); return true; }
+    const mine = d.files.filter((f) => f.brand === b.id && !f.demo && !f.hidden);
+    const canonical = SITE_URL + '/brand/' + encodeURIComponent(b.id);
+    const title = 'سوفتات ' + b.ar + ' · ' + SITE_NAME;
+    const desc = trimTo('سوفت وير وملفات قنوات ' + b.ar + (b.en ? ' (' + b.en + ')' : '') + ': ' + mine.length + ' ملف متاح للتحميل، مرتبة حسب الموديل مع تاريخ الإصدار والحجم وشرح التركيب.', 300);
+    const top = mine.slice().sort((a, z) => (z.date || '').localeCompare(a.date || '')).slice(0, 20);
+    sendPage(res, 200, headBlock({
+      title,
+      desc,
+      canonical,
+      jsonld: {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: title,
+        description: desc,
+        url: canonical,
+        inLanguage: 'ar',
+        isPartOf: siteLd(),
+        about: { '@type': 'Brand', name: b.ar, alternateName: b.en || undefined },
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: mine.length,
+          itemListElement: top.map((f, i) => ({ '@type': 'ListItem', position: i + 1, name: f.title, url: SITE_URL + '/f/' + encodeURIComponent(f.id) }))
+        }
+      }
+    }));
+    return true;
+  }
+
+  const id = decodeURIComponent(mFile[1]);
+  const f = d.files.find((x) => x.id === id);
+  if (!f || f.demo) { sendPage(res, 404, headBlock({ title: 'الملف غير موجود · ' + SITE_NAME, desc: 'الملف المطلوب مش موجود في مكتبة سوفتات.', canonical: SITE_URL + '/', noindex: true })); return true; }
+  const b = brandById(f.brand) || { ar: f.brand, en: f.brand };
+  const canonical = SITE_URL + '/f/' + encodeURIComponent(f.id);
+  const bits = [b.ar, f.model, f.version ? 'إصدار ' + f.version : '', f.date || '', formatSize(f.size)].filter(Boolean).join(' · ');
+  const desc = trimTo((f.notes ? f.notes + ' — ' : '') + bits, 300);
+  const isSoft = f.type === 'software';
+  sendPage(res, 200, headBlock({
+    title: f.title + ' · ' + SITE_NAME,
+    desc,
+    canonical,
+    ogType: 'article',
+    noindex: !!f.hidden,
+    jsonld: Object.assign({
+      '@context': 'https://schema.org',
+      '@type': isSoft ? 'SoftwareApplication' : 'CreativeWork',
+      name: f.title,
+      description: desc,
+      url: canonical,
+      inLanguage: 'ar',
+      datePublished: f.date || undefined,
+      dateModified: f.date || undefined,
+      isPartOf: siteLd(),
+      publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL + '/' },
+      about: { '@type': 'Brand', name: b.ar, alternateName: b.en || undefined }
+    }, isSoft
+      ? { applicationCategory: 'UtilitiesApplication', operatingSystem: 'Receiver firmware', softwareVersion: f.version || undefined, fileSize: String(f.size || '') + ' bytes' }
+      : { encodingFormat: 'application/octet-stream', contentSize: String(f.size || '') + ' bytes' })
+  }));
+  return true;
+}
+
 /* ------------------------------- static ---------------------------------- */
 
 function serveStatic(req, res, pathname) {
@@ -895,6 +1072,10 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname.startsWith('/api/')) return sendJSON(res, 404, { ok: false, error: 'not found' });
+
+
+  // ---- seo: robots, sitemap, per-page meta ------------------------------
+  if (seoRoute(req, res, pathname)) return;
 
   // ---- static / SPA ----------------------------------------------------
   serveStatic(req, res, pathname);

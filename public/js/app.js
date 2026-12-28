@@ -290,7 +290,7 @@ function adHero() {
   <section class="ad-hero" aria-label="مكتبة سوفتات">
     <div class="ad-hero__copy">
       <div class="ad-hero__wordmark">Mktabet Softat</div>
-      <h1 class="ad-hero__name">مكتبة سوفتات</h1>
+      <h1 class="ad-hero__name"><span class="hw1">مكتبة</span><span class="hw2">سوفتات</span><i class="hwdot" aria-hidden="true"></i></h1>
       <p class="ad-hero__support">سوفت وملفات قنوات محدّثة لكل ماركة وموديل، تنزيل مباشر وشرح تركيب على شاشة واحدة.</p>
       <a class="ad-hero__cta" id="adcta" href="#/new">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7.4 11.2L12 15.8l4.6-4.6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19.4h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
@@ -871,11 +871,20 @@ function setNav(name) {
   app().classList.toggle('with-dl', name === 'file');
 }
 
+function currentPath() {
+  const hsh = location.hash.replace(/^#/, '');
+  if (hsh) return hsh;
+  const p = location.pathname.replace(/\/+$/, '') || '/';
+  if (/^\/(brand|f)\/[^/]+$/.test(p) || p === '/search') return p + location.search;
+  return '/';
+}
+
 function route() {
-  const raw = location.hash.replace(/^#/, '') || '/';
+  const raw = currentPath();
   const [path, qs] = raw.split('?');
   const params = new URLSearchParams(qs || '');
   const parts = path.split('/').filter(Boolean).map((p) => { try { return decodeURIComponent(p); } catch (_) { return p; } });
+  if (parts[0] === 'search' && params.get('q')) state.q = params.get('q');
   window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   let html = '';
   let nav = 'home';
@@ -898,6 +907,10 @@ function route() {
   setNav(nav);
   afterRender(parts);
   mountAds();
+  if (location.hash && (parts[0] === 'brand' || parts[0] === 'file') && parts[1]) {
+    const clean = (parts[0] === 'brand' ? '/brand/' : '/f/') + encodeURIComponent(parts[1]);
+    try { history.replaceState(null, '', clean); } catch (_) {}
+  }
 }
 
 function titleFor(parts) {
@@ -1100,6 +1113,7 @@ function uploadFile(e) {
     return;
   }
   window.addEventListener('hashchange', route);
+  window.addEventListener('popstate', route);
   route();
   const bootEl = document.getElementById('boot');
   if (bootEl) {

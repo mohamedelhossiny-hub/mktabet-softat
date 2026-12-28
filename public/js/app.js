@@ -913,9 +913,46 @@ function runSearch() {
     return [f.title, f.model, b.ar, b.en, typeAr(f.type), f.version, attrText(f)].join(' ').toLowerCase().includes(q);
   });
   const label = q ? esc(state.q) : 'فلاتر';
-  box.innerHTML = res.length
-    ? `<div class="shead" style="margin-top:22px"><h2>${res.length} نتيجة</h2><span>${label}</span></div>` + rows(newest(res))
-    : `<div class="sempty"><b>${q ? 'مفيش نتائج لـ "' + esc(state.q) + '"' : 'مفيش ملفات بالفلاتر دي'}</b><span>جرّب اسم الماركة بالإنجليزي أو رقم الموديل</span></div>`;
+  if (res.length) {
+    box.innerHTML = `<div class="shead" style="margin-top:22px"><h2>${res.length} نتيجة</h2><span>${label}</span></div>` + rows(newest(res));
+    return;
+  }
+  box.innerHTML = `<div class="sempty"><b>${q ? 'مفيش نتائج لـ "' + esc(state.q) + '"' : 'مفيش ملفات بالفلاتر دي'}</b><span>جرّب اسم الماركة بالإنجليزي أو رقم الموديل</span></div>`
+    + `<div class="reqbox" id="reqbox"><h3>مش موجود؟ اطلبه</h3>`
+    + `<p>اكتب اسم الموديل أو الملف اللي بتدور عليه وهنحاول نجيبه وننزّله هنا.</p>`
+    + `<div class="reqrow"><input id="reqq" type="text" maxlength="120" placeholder="مثال: سوفت ترومان 150 — ملف قنوات نايل سات 2026" value="${esc(state.q || '')}" autocomplete="off"><button class="btn ink" type="button" id="reqbtn">اطلبه</button></div>`
+    + `<p class="reqnote" id="reqnote"></p></div>`;
+  if (q) logMiss(state.q);
+}
+
+function logMiss(q) {
+  try {
+    const key = 'sofa_miss_' + String(q).trim().toLowerCase();
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+    fetch('/api/missed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q, lang: isEN() ? 'en' : 'ar' }) }).catch(() => {});
+  } catch (_) {}
+}
+
+function wireRequest() {
+  const btn = document.getElementById('reqbtn');
+  const inp = document.getElementById('reqq');
+  const note = document.getElementById('reqnote');
+  if (!btn || !inp || btn.dataset.wired) return;
+  btn.dataset.wired = '1';
+  const send = async () => {
+    const v = inp.value.trim();
+    if (!v) { if (note) note.textContent = 'اكتب اسم الملف الأول'; return; }
+    btn.disabled = true;
+    try {
+      const r = await fetch('/api/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: v }) });
+      if (note) note.textContent = r.ok ? 'وصلنا طلبك، وهنحاول ننزّله قريب.' : 'مش قادر أبعت الطلب، جرّب تاني.';
+      if (r.ok) inp.value = '';
+    } catch (_) { if (note) note.textContent = 'مش قادر أبعت الطلب، جرّب تاني.'; }
+    btn.disabled = false;
+  };
+  btn.addEventListener('click', send);
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
 }
 
 /* ------------------------------- admin ---------------------------------- */
@@ -929,6 +966,21 @@ function renderAttrFields() {
   box.innerHTML = attrs.map((a) => `<div class="field"><label>${esc(a.label)}</label>
     <select data-attr="${a.key}"><option value="">غير محدد</option>${(a.options || []).map((o) => `<option value="${esc(o.v)}">${esc(o.label)}</option>`).join('')}</select>
   </div>`).join('');
+}
+
+function loadMissed() {
+  const box = document.getElementById('missedbox');
+  if (!box) return;
+  fetch('/api/admin/missed', { headers: { 'X-Admin-Token': state.token }, cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => {
+      if (!d) return;
+      const top = (d.top || []).map((x) => `<li><b>${esc(x.q)}</b> <span>${x.n}</span></li>`).join('') || '<li>مفيش لحد الآن</li>';
+      const reqs = (d.requests || []).map((x) => `<li><b>${esc(x.q)}</b> <span>${esc((x.ts || '').slice(0, 10))}</span></li>`).join('') || '<li>مفيش طلبات لحد الآن</li>';
+      box.innerHTML = `<h3>اللي الناس بتدوّر عليه ومش موجود (${(d.totals && d.totals.missed) || 0})</h3><ol class="misslist">${top}</ol>`
+        + `<h3>طلبات الزوار (${(d.totals && d.totals.requests) || 0})</h3><ol class="misslist">${reqs}</ol>`;
+    })
+    .catch(() => {});
 }
 
 function viewAdmin() {
@@ -993,6 +1045,7 @@ function viewAdmin() {
       <button class="btn-mini danger" data-del="${f.id}" aria-label="حذف"><svg style="width:14px;height:14px"><use href="#i-trash"/></svg></button>
     </div>`).join('')}
   </section>
+  <section class="blk"><div id="missedbox"><p class="muted">…</p></div></section>
   <button class="btn ghost" id="logout" style="margin-top:18px">خروج</button>
   ${footer()}`;
 }
@@ -1248,6 +1301,8 @@ function afterRender(parts) {
     dl.addEventListener('click', () => startDownload(parts[1], dl));
   }
   if (parts[0] === 'account') wireAccount();
+  if (parts[0] === 'search') wireRequest();
+  if (parts[0] === 'admin' && state.token) loadMissed();
   if (parts[0] === 'guide') loadGuide(parts[1] || 'channels');
   if (parts[0] === 'nilesat') loadNilesat();
   const fav = $('#favbtn');

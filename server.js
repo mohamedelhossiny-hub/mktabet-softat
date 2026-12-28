@@ -580,6 +580,9 @@ function bodyLegal(isEn, kind) {
   if (kind === 'privacy') return '<h1>' + (isEn ? 'Privacy policy' : 'سياسة الخصوصية') + '</h1>' +
     '<p>' + (isEn ? 'Mktabet Softat is an Arabic site that indexes and hosts firmware and channel files for satellite receivers. The site does not ask visitors to create an account and does not ask for personal data to download any file.' : '«مكتبة سوفتات» موقع عربي لفهرسة وتحميل سوفتات أجهزة استقبال القنوات وملفات القنوات. الموقع لا يطلب من الزائر تسجيل حساب ولا يطلب بيانات شخصية لتحميل أي ملف.') + '</p>' +
     '<h2>' + (isEn ? 'Data we collect' : 'البيانات التي نجمعها') + '</h2><p>' + (isEn ? 'Automatic technical data only: IP address, device and browser type, pages visited, the file downloaded and the time of the visit. We do not collect names, phone numbers or payment data.' : 'بيانات تقنية تلقائية فقط: عنوان IP، نوع الجهاز والمتصفح، الصفحات التي زرتها، الملف الذي حمّلته ووقت الزيارة. لا نجمع أسماء ولا أرقام هواتف ولا بيانات دفع.') + '</p>' +
+    '<h2>' + (isEn ? 'Searches and requests' : 'البحث والطلبات') + '</h2><p>' + (isEn
+      ? 'We record the search terms that return no results, and the model or file names visitors send through the «not found? request it» box, so we know what to add to the library. Nothing else is stored with them: no name, no email, no account.'
+      : 'بنسجّل كلمات البحث اللي مطلعتش أي نتيجة، وأسماء الموديلات أو الملفات اللي الزائر بيبعتها من خانة «مش موجود؟ اطلبه»، عشان نعرف نضيف إيه للمكتبة. مش بنسجّل معاها أي حاجة تانية: لا اسم، ولا إيميل، ولا حساب.') + '</p>' +
     '<h2>' + (isEn ? 'Cookies and third-party advertising' : 'الكوكيز وإعلانات الطرف الثالث') + '</h2><p>' + (isEn ? 'We use cookies needed to run the pages and remember the chosen language, and external ad networks may set cookies, pixels or similar identifiers to measure ads. You can disable or delete cookies in your browser.' : 'نستخدم كوكيز ضرورية لتشغيل الصفحات وتذكّر اللغة، وقد تضع شبكات إعلانية خارجية كوكيز أو بيكسل لقياس الإعلانات. يمكنك تعطيل الكوكيز أو حذفها من المتصفح.') + '</p>' +
     '<h2>' + (isEn ? 'Contact' : 'التواصل') + '</h2><p>' + (isEn ? 'Contact coming soon' : 'التواصل قريبًا') + '</p>';
   return '<h1>' + (isEn ? 'Contact us' : 'اتصل بنا') + '</h1>' +
@@ -954,6 +957,38 @@ function authLimited(req) {
   return rec.n > 30;
 }
 
+/* ما حدش لقى اللي بيدور عليه: بنسجّل الكلمة والطلب عشان نعرف نضيف إيه */
+const MISSED_FILE = path.join(DATA, 'missed-searches.json');
+const REQUESTS_FILE = path.join(DATA, 'requests.json');
+function readList(file, cap) {
+  try {
+    const a = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return Array.isArray(a) ? a.slice(0, cap) : [];
+  } catch (_) { return []; }
+}
+function appendList(file, item, cap) {
+  try {
+    const a = readList(file, cap);
+    a.unshift(item);
+    fs.writeFileSync(file, JSON.stringify(a.slice(0, cap)));
+  } catch (_) {}
+}
+function missedSummary() {
+  const missed = readList(MISSED_FILE, 5000);
+  const counts = new Map();
+  for (const m of missed) {
+    const k = String(m.q || '').trim().toLowerCase();
+    if (!k) continue;
+    counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  return {
+    top: Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([q, n]) => ({ q, n })),
+    newest: missed.slice(0, 25),
+    requests: readList(REQUESTS_FILE, 60).slice(0, 40),
+    totals: { missed: missed.length, requests: readList(REQUESTS_FILE, 5000).length }
+  };
+}
+
 function readJSON(req, limit, cb) {
   let body = '';
   req.on('data', (c) => { body += c; if (body.length > (limit || 8192)) req.destroy(); });
@@ -1056,6 +1091,29 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/api/catalog' && method === 'GET') return sendJSON(res, 200, catalog());
+
+  if (pathname === '/api/missed' && method === 'POST') {
+    return readJSON(req, 2048, (body) => {
+      const q = String((body && body.q) || '').trim().slice(0, 120);
+      if (!q) return sendJSON(res, 200, { ok: true });
+      appendList(MISSED_FILE, { q, lang: (body && body.lang) === 'en' ? 'en' : 'ar', ts: new Date().toISOString() }, 5000);
+      return sendJSON(res, 200, { ok: true });
+    });
+  }
+
+  if (pathname === '/api/request' && method === 'POST') {
+    return readJSON(req, 2048, (body) => {
+      const q = String((body && body.q) || '').trim().slice(0, 120);
+      if (!q) return sendJSON(res, 400, { ok: false });
+      appendList(REQUESTS_FILE, { q, ts: new Date().toISOString() }, 5000);
+      return sendJSON(res, 200, { ok: true });
+    });
+  }
+
+  if (pathname === '/api/admin/missed' && method === 'GET') {
+    if (!authOK(req)) return sendJSON(res, 401, { ok: false });
+    return sendJSON(res, 200, missedSummary());
+  }
   if (pathname === '/api/nilesat' && method === 'GET') return sendJSON(res, 200, { items: NILESAT, site: nilesatSite() });
   if (pathname.indexOf('/api/guide/') === 0 && method === 'GET') {
     const g = GUIDES.find((x) => x.slug === pathname.slice('/api/guide/'.length).replace(/\/$/, ''));

@@ -1062,6 +1062,10 @@ const server = http.createServer((req, res) => {
       const f = db.files.find((x) => x.id === p.id);
       if (!f) return sendJSON(res, 404, { ok: false, error: 'الملف غير موجود' });
       if (typeof p.via === 'string') f.via = p.via.trim().slice(0, 20);
+      if (typeof p.model === 'string' && p.model.trim()) f.model = p.model.trim().slice(0, 120);
+      if (typeof p.notes === 'string') f.notes = p.notes.trim().slice(0, 600);
+      if (typeof p.version === 'string') f.version = p.version.trim().slice(0, 60);
+      if (typeof p.date === 'string') f.date = p.date.slice(0, 10);
       if (typeof p.href === 'string') {
         const h = p.href.trim();
         if (h && !/^https?:\/\//i.test(h)) return sendJSON(res, 400, { ok: false, error: 'الرابط لازم يبدأ بـ http' });

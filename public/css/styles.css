@@ -238,3 +238,15 @@ h1 em{font-style:normal;color:var(--accent)}
 .filterline{display:flex;align-items:flex-start;gap:10px;border-bottom:1px solid var(--rule)}
 .filterline .flabel{font-family:Cairo,sans-serif;font-size:10.5px;font-weight:700;color:var(--dim);white-space:nowrap;padding-top:14px;min-width:52px}
 .filterline .modelrow{flex:1;border-bottom:0;padding:12px 0 10px}
+
+/* ------------------------------- boot splash ---------------------------- */
+#boot{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--paper,#FCFBF8);transition:opacity .22s ease}
+#boot.off{opacity:0;pointer-events:none}
+.boot__mark{width:54px;height:54px;border-radius:16px;background:var(--accent,#2a2f9e);color:#fff;display:grid;place-items:center;box-shadow:0 8px 22px rgba(42,47,158,.22)}
+.boot__word{display:flex;gap:7px;font-family:Amiri,serif;font-size:24px;line-height:1.1}
+.boot__word b{color:var(--ink,#171b2a);font-weight:700}
+.boot__word b.two{color:var(--accent,#2a2f9e)}
+.boot__bar{width:120px;height:3px;border-radius:2px;background:#E6E6F0;overflow:hidden}
+.boot__bar i{display:block;width:40%;height:100%;background:var(--accent,#2a2f9e);animation:bootslide 1s ease-in-out infinite}
+@keyframes bootslide{0%{transform:translateX(-110%)}100%{transform:translateX(330%)}}
+@media (prefers-reduced-motion:reduce){.boot__bar i{animation:none;width:100%}}

@@ -825,6 +825,11 @@ function uploadFile(e) {
   }
   window.addEventListener('hashchange', route);
   route();
+  const bootEl = document.getElementById('boot');
+  if (bootEl) {
+    bootEl.classList.add('off');
+    setTimeout(() => bootEl.remove(), 260);
+  }
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   }

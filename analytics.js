@@ -302,6 +302,20 @@ module.exports = function createAnalytics(opts) {
     }
   }
 
+  const viewHits = new Map(); // vhash -> {n, ts}: caps one browser's page views per hour
+  function viewAllowed(vhash) {
+    const now = Date.now();
+    const rec = viewHits.get(vhash);
+    if (!rec || now - rec.ts > 3600000) {
+      viewHits.set(vhash, { n: 1, ts: now });
+      if (viewHits.size > 20000) viewHits.clear();
+      return true;
+    }
+    if (rec.n >= 30) return false;
+    rec.n += 1;
+    return true;
+  }
+
   const beaconHits = new Map(); // vhash -> {n, ts}
   function beaconAllowed(vhash) {
     const now = Date.now();
@@ -358,6 +372,7 @@ module.exports = function createAnalytics(opts) {
       const id = safeDecode(pathname.slice('/download/'.length)).split('?')[0];
       bump(day.dl, id);
     } else {
+      if (!viewAllowed(v.vhash)) return; // one browser, more than 30 page views in an hour: a crawler
       day.pv += 1;
       bump(day.pages, beaconPath || pathname);
     }
@@ -367,7 +382,12 @@ module.exports = function createAnalytics(opts) {
     return { vhash: v.vhash };
   }
 
-  function shouldCount(req, pathname) {
+  function shouldCount(req, pathname, parsed) {
+    try {
+      if (parsed && parsed.searchParams && parsed.searchParams.has('check')) return false;
+    } catch (_) {}
+    const ck = parseCookies(req.headers.cookie || '');
+    if (ck.mskip === '1') return false;
     const dnt = req.headers['dnt'] || req.headers['sec-gpc'];
     if (dnt === '1') return false;
     const ua = String(req.headers['user-agent'] || '');
@@ -771,7 +791,7 @@ a.out{color:var(--dim);font-size:12px;text-decoration:none}
         beaconRoute(req, res);
         return true;
       }
-      if (method === 'GET' && shouldCount(req, p)) {
+      if (method === 'GET' && shouldCount(req, p, parsed)) {
         countVisit(req, res, p, p.startsWith('/download/'));
       }
     } catch (e) {

@@ -122,8 +122,9 @@ const adSlot = (size, variant) => {
   const v = AD.variants[variant] || AD.variants.v1;
   const unit = size && size.indexOf('728') === 0 ? AD.network.banner.large : AD.network.banner.small;
   const body = net
-    ? `<div class="ad__slot ad__slot--net" data-net-slot="${size}" style="aspect-ratio:${unit.width}/${unit.height}">
-         <iframe title="إعلان" scrolling="no" loading="lazy" style="border:0;width:100%;height:100%;display:block"
+    ? `<div class="ad__slot ad__slot--net" data-net-slot="${size}">
+         <iframe title="إعلان" scrolling="no" loading="lazy" width="${unit.width}" height="${unit.height}"
+                 style="border:0;width:${unit.width}px;height:${unit.height}px;display:block"
                  srcdoc="${esc(netSnippet(unit))}"></iframe>
        </div>`
     : v.kind === 'img'

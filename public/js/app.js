@@ -171,7 +171,7 @@ function metaBits(parts) {
     .join('');
 }
 
-const rows = (files) => `<div class="rows">${files.map((f, i) => fileRow(f, i) + (i === 4 && files.length > 6 ? adSlot('320 × 100', 'v2') : '')).join('')}</div>`;
+const rows = (files) => `<div class="rows">${files.map((f, i) => fileRow(f, i) + (i === 4 && files.length > 6 ? adSlot('320 × 100', 'v2') : '') + ((i + 1) % 8 === 0 && i + 1 < files.length ? adPlaceholder('feed-' + (i + 1), '320 × 100') : '')).join('')}</div>`;
 
 function brandRow(b) {
   return `<a class="brow" href="#/brand/${b.id}"><b>${esc(b.ar)}</b><i>${esc(b.en)}</i><span>${b.count}</span></a>`;
@@ -223,6 +223,12 @@ const adSlot = (size, variant) => {
     ${body}
   </aside>`;
 };
+
+/* مساحات إعلانية فاضية: تتعبّى بكود لاحقًا من غير ما تتلمس تخطيط الصفحة */
+const adPlaceholder = (id, size) => `<aside class="ad ad--ph" data-ad-slot="${id}" data-ad-size="${size}" aria-label="مساحة إعلانية">
+    <b class="ad__label">إعلان</b>
+    <div class="ad__box" data-ad-code="${id}"><span class="ad__hint">${size}</span></div>
+  </aside>`;
 
 
 /* ------------------------------- share ---------------------------------- */
@@ -425,6 +431,8 @@ function viewHome() {
 
   <div class="sharerow">${shareButton(location.origin + langPrefix() + '/', 'مكتبة سوفتات · سوفت وملفات قنوات الرسيفرات', 'شارك المكتبة')}</div>
 
+  ${adPlaceholder('home-top', '728 × 90')}
+
   ${adSlot('320 × 100', 'v1')}
 
   <section class="sec" id="newest">
@@ -513,6 +521,7 @@ function viewBrand(id, params) {
   <h1>${esc(b.ar)}</h1>
   <p class="deck">${esc(b.en)} · ${all.length} ملف · ${models.length} موديل · ${compact(dl)} تحميل</p>
   <div class="sharerow">${shareButton(location.origin + langPrefix() + '/brand/' + encodeURIComponent(b.id), 'سوفتات ' + b.ar + ' · مكتبة سوفتات', 'شارك الماركة')}</div>
+  ${adPlaceholder('brand-top', '728 × 90')}
   <div class="modelrow">
     <a class="${!modelFilter ? 'on' : ''}" href="${qurl({ model: '' })}">كل الموديلات</a>
     ${models.map((m) => `<a class="${modelFilter === m ? 'on' : ''}" href="${qurl({ model: m })}">${esc(m)}</a>`).join('')}
@@ -645,6 +654,7 @@ function viewFile(id) {
     <div class="shead"><h2>ملفات مشابهة</h2><span>${similar.length} ملف</span></div>
     ${rows(similar)}
   </section>
+  ${adPlaceholder('file-end', '320 × 100')}
   ${footer()}
   <div class="dlbar"><div class="in">${f.hidden ? `<button class="btn" disabled>الملف بيتعاد استضافته</button>` : `<button class="btn" id="dlbtn"><svg><use href="#i-download"/></svg> تحميل ${typeAr(f.type)} · ${esc(sizeText(f))}</button>`}</div></div>`;
 }
@@ -871,6 +881,27 @@ function currentPath() {
   return '/';
 }
 
+function mountStickyAd() {
+  if (sessionStorage.getItem('adsticky_closed') === '1') return;
+  if (document.querySelector('.dlbar')) return; /* صفحة الملف فيها شريط تحميل ثابت — مش هنحط إعلان فوقه */
+  let el = document.getElementById('adsticky');
+  if (!el) {
+    el = document.createElement('aside');
+    el.id = 'adsticky';
+    el.className = 'ad ad--ph ad--sticky';
+    el.setAttribute('data-ad-slot', 'mobile-sticky');
+    el.setAttribute('aria-label', 'مساحة إعلانية');
+    el.innerHTML = '<b class="ad__label">إعلان</b><div class="ad__box" data-ad-code="mobile-sticky"><span class="ad__hint">320 × 50</span></div><button class="ad__close" type="button" aria-label="إغلاق الإعلان">×</button>';
+    el.querySelector('.ad__close').addEventListener('click', () => {
+      sessionStorage.setItem('adsticky_closed', '1');
+      document.body.classList.remove('has-sticky-ad');
+      el.remove();
+    });
+    document.body.appendChild(el);
+  }
+  document.body.classList.add('has-sticky-ad');
+}
+
 function route() {
   const raw = currentPath();
   const [path, qs] = raw.split('?');
@@ -895,6 +926,7 @@ function route() {
   else if (parts[0] === 'offline') { html = viewOffline(); }
   else { html = viewHome(); }
   app().innerHTML = html;
+  mountStickyAd();
   document.title = titleFor(parts);
   setNav(nav);
   if (typeof applyI18n === 'function') applyI18n(document.body);

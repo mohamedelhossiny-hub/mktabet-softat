@@ -1017,6 +1017,7 @@ function seoRoute(req, res, pathname) {
     desc,
     canonical,
     altAr: arUrl, altEn: enUrl, lang: isEn ? 'en' : 'ar',
+    image: ogImg('brand-' + f.brand),
     ogType: 'article',
     noindex: !!f.hidden,
     jsonld: [Object.assign({

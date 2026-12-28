@@ -360,3 +360,80 @@ h1 em{font-style:normal;color:var(--accent)}
 .legal a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(120,150,220,.35)}
 .legal .fine{font-size:11.5px;opacity:.8}
 .legal .soon{display:inline-block;font-family:Cairo,sans-serif;font-size:12.5px;font-weight:800;color:var(--accent);background:rgba(120,150,220,.12);border:1px dashed rgba(120,150,220,.35);border-radius:8px;padding:3px 10px}
+/* ===================== professional pass ===================== */
+/* rhythm */
+main{padding-top:16px}
+.back{margin-bottom:8px}
+h1{margin:10px 0 8px}
+h1.ftitle{font-size:30px;line-height:1.26;margin-bottom:6px}
+.sec{margin-top:24px}
+.blk{margin-top:22px;padding-top:14px}
+.shead{padding-bottom:7px}
+.path{margin-bottom:12px}
+
+/* numbers + meta */
+.stat b,.row .dl b,.brow span,.shead span{font-variant-numeric:tabular-nums}
+.row .meta{font-size:10.5px;gap:3px 6px}
+.stat span{font-size:10.5px}
+.mono{letter-spacing:.13em}
+
+/* buttons */
+.btn{border-radius:12px;min-height:46px;transition:background .15s ease,color .15s ease,border-color .15s ease}
+.btn.ghost:hover{background:rgba(42,59,216,.06)}
+.btn-mini{border-radius:8px;padding:6px 9px;transition:background .15s ease}
+.btn-mini:hover{background:rgba(42,59,216,.06)}
+.btn:focus-visible,.btn-mini:focus-visible,a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* chips */
+.modelrow{gap:8px;padding:12px 0 12px;align-items:center}
+.modelrow a{font-size:12px;line-height:1.5;padding:5px 12px;border:1px solid var(--rule);border-radius:999px;background:var(--paper2);color:var(--ink2)}
+.modelrow a.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700;padding-bottom:5px;border-bottom:1px solid var(--accent)}
+.modelrow a.plain{color:var(--dim)}
+
+/* rows */
+a.row{transition:background .12s ease}
+a.row:hover{background:rgba(42,59,216,.04)}
+a.brow:hover b{color:var(--accent-soft)}
+.brow b{font-size:13.5px}
+
+/* dark: keep the hero card readable on a dark page */
+html[data-theme="dark"] .ad-hero{box-shadow:0 20px 44px -24px rgba(0,0,0,.65),inset 0 0 0 1px rgba(255,255,255,.07)}
+html[data-theme="dark"] a.row:hover{background:rgba(124,140,255,.09)}
+html[data-theme="dark"] .btn.ghost:hover{background:rgba(124,140,255,.12)}
+
+/* links */
+.shead a:hover{text-decoration:underline;text-underline-offset:3px}
+.path a:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* ===================== desktop ===================== */
+@media (min-width:1100px){
+  .tabs{display:none}
+  main{padding-bottom:56px}
+  main.with-dl{padding-bottom:110px}
+  .dlbar{bottom:0}
+  .nav{-webkit-mask-image:none;mask-image:none}
+  .nav a{font-size:12.5px}
+  .nav a:hover{color:var(--ink)}
+  /* spec table: label and value on one line */
+  .metagrid div:not(.fnrow){display:flex;align-items:baseline;justify-content:space-between;gap:18px;padding:13px 16px}
+  .metagrid div:not(.fnrow) span{display:inline;font-size:11px;white-space:nowrap}
+  .metagrid div:not(.fnrow) b{text-align:left}
+  .metagrid .fnrow{padding:13px 16px}
+  .blk p{font-size:13.5px;max-width:82ch}
+  .steps li{font-size:13px}
+  .row .rtitle{font-size:15px}
+  .brow{padding:11px 0}
+  .modelrow{flex-wrap:wrap;overflow:visible;row-gap:7px}
+  .modelrow a{font-size:11.5px;padding:4px 10px}
+  h1{font-size:38px;line-height:1.24}
+  h1.ftitle{font-size:32px}
+  .shead h2{font-size:22px}
+  .row .meta{font-size:11px}
+  .mast .logo b{font-size:28px}
+  .sempty{padding:28px 0}
+}
+
+/* ==== وحدة 300×250 للديسكتوب ==== */
+.ad--desk{display:none}
+@media (min-width:721px){.ad--desk{display:block}.ad--desk .ad__slot--net{padding:10px 0}}
+.ad--sticky .ad__box--net{margin:6px 8px 8px;display:flex;justify-content:center}

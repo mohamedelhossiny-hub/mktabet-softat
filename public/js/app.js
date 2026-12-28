@@ -288,6 +288,20 @@ function wireInstall() {
   try { dismissed = localStorage.getItem('sofa_install_dismissed') === '1'; } catch (_) {}
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
   const show = () => { if (!standalone && !dismissed) bar.hidden = false; };
+
+/* وحدة 300×250 للديسكتوب (شبكة أدسترّا) — مخفية على الموبايل */
+const adDesk = () => {
+  if (AD.mode !== 'network') return '';
+  const unit = AD.network.banner.large;
+  return `<aside class="ad ad--desk" data-ad="300 × 250" aria-label="مساحة إعلانية">
+    <b class="ad__label">إعلان</b>
+    <div class="ad__slot ad__slot--net">
+      <iframe title="إعلان" scrolling="no" loading="lazy" width="${unit.width}" height="${unit.height}"
+              style="border:0;width:${unit.width}px;height:${unit.height}px;display:block"
+              srcdoc="${esc(netSnippet(unit))}"></iframe>
+    </div>
+  </aside>`;
+};
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; show(); });
   window.addEventListener('appinstalled', () => {
     bar.hidden = true;
@@ -432,6 +446,8 @@ function viewHome() {
   <div class="sharerow">${shareButton(location.origin + langPrefix() + '/', 'مكتبة سوفتات · سوفت وملفات قنوات الرسيفرات', 'شارك المكتبة')}</div>
 
   ${adPlaceholder('home-top', '728 × 90')}
+
+  ${adDesk()}
 
   ${adSlot('320 × 100', 'v1')}
 
@@ -655,6 +671,7 @@ function viewFile(id) {
     ${rows(similar)}
   </section>
   ${adPlaceholder('file-end', '320 × 100')}
+  ${adDesk()}
   ${footer()}
   <div class="dlbar"><div class="in">${f.hidden ? `<button class="btn" disabled>الملف بيتعاد استضافته</button>` : `<button class="btn" id="dlbtn"><svg><use href="#i-download"/></svg> تحميل ${typeAr(f.type)} · ${esc(sizeText(f))}</button>`}</div></div>`;
 }
@@ -990,7 +1007,10 @@ function mountStickyAd() {
     el.className = 'ad ad--ph ad--sticky';
     el.setAttribute('data-ad-slot', 'mobile-sticky');
     el.setAttribute('aria-label', 'مساحة إعلانية');
-    el.innerHTML = '<b class="ad__label">إعلان</b><div class="ad__box" data-ad-code="mobile-sticky"><span class="ad__hint">320 × 50</span></div><button class="ad__close" type="button" aria-label="إغلاق الإعلان">×</button>';
+    const netUnit = AD.mode === 'network' ? AD.network.banner.small : null;
+    el.innerHTML = '<b class="ad__label">إعلان</b>' + (netUnit
+      ? '<div class="ad__box ad__box--net"><iframe title="إعلان" scrolling="no" loading="lazy" width="' + netUnit.width + '" height="' + netUnit.height + '" style="border:0;width:' + netUnit.width + 'px;height:' + netUnit.height + 'px;display:block" srcdoc="' + esc(netSnippet(netUnit)) + '"></iframe></div>'
+      : '<div class="ad__box" data-ad-code="mobile-sticky"><span class="ad__hint">320 × 50</span></div>') + '<button class="ad__close" type="button" aria-label="إغلاق الإعلان">×</button>';
     el.querySelector('.ad__close').addEventListener('click', () => {
       sessionStorage.setItem('adsticky_closed', '1');
       document.body.classList.remove('has-sticky-ad');

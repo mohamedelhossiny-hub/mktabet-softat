@@ -378,7 +378,7 @@ function mountAds() { /* الوحدات بقت في iframe معزول، مش م�
 function footer() {
   return `<footer class="foot">
     <span class="fname">مكتبة سوفتات</span><span class="fen">MKTABETSOFTAT</span>
-    <div class="foot-chan"><a class="chan-link chan--tg" href="${CH_TG}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-tg"/></svg><span>قناة تيليجرام</span></a><a class="chan-link chan--wa" href="${CH_WA}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg><span>قناة واتساب</span></a></div>
+    <div class="foot-chan"><a class="chan-link chan--tg" href="${CH_TG}" target="_blank" rel="noopener"><svg aria-hidden="true" width="15" height="15" style="width:15px;height:15px;display:block;flex:none"><use href="#i-tg"/></svg><span>قناة تيليجرام</span></a><a class="chan-link chan--wa" href="${CH_WA}" target="_blank" rel="noopener"><svg aria-hidden="true" width="15" height="15" style="width:15px;height:15px;display:block;flex:none"><use href="#i-wa"/></svg><span>قناة واتساب</span></a></div>
     <div class="foot-links"><a href="${L('/brands')}">الأقسام</a><a href="${L('/new')}">أحدث الملفات</a><a href="${L('/top')}">الأكثر تحميلًا</a><a href="${L('/search')}">بحث</a><a href="${L('/account')}">حسابي</a><a href="${L('/guide/channels')}">أدلة التركيب</a><a href="${L('/privacy')}">سياسة الخصوصية</a><a href="${L('/contact')}">اتصل بنا</a><a href="${L('/admin')}">لوحة التحكم</a></div>
     <div>© ${new Date().getFullYear()} مكتبة سوفتات · كل الحقوق محفوظة</div>
     <div class="fine">تقدر تضيف الموقع على شاشة موبايلك من قائمة المتصفح: إضافة إلى الشاشة الرئيسية.</div>
@@ -1031,7 +1031,9 @@ function nilesatCard(it) {
     + `<a class="btn ink" href="${esc(it.link)}" target="_blank" rel="noopener nofollow">${isEN() ? 'Download' : 'تحميل'}</a></article>`;
 }
 function viewNilesat() {
-  const box = `<div data-nilesat><p class="muted">…</p></div>`;
+  return `<div data-nilesat><p class="muted">…</p></div>` + footer();
+}
+function loadNilesat() {
   fetch('/api/nilesat', { cache: 'no-cache' }).then((r) => r.json()).then((d) => {
     const el = document.querySelector('[data-nilesat]');
     if (!el || !d || !d.items) return;
@@ -1047,10 +1049,11 @@ function viewNilesat() {
       + `<p class="guide-next"><a href="${L('/guide/channels')}">${isEN() ? 'How to install a channel file, step by step' : 'طريقة تركيب ملف القنوات خطوة بخطوة'}</a></p></article>`;
     document.title = (isEN() ? 'Nile Sat 2026 channel file — direct download' : 'ملف قنوات نايل سات 2026 — تحميل مباشر') + ' · ' + (isEN() ? 'Mktabet Softat' : 'مكتبة سوفتات');
   }).catch(() => {});
-  return box + footer();
 }
 function viewGuide(slug) {
-  const box = `<div data-guide="${esc(slug)}"><p class="muted">…</p></div>`;
+  return `<div data-guide="${esc(slug)}"><p class="muted">…</p></div>` + footer();
+}
+function loadGuide(slug) {
   fetch('/api/guide/' + encodeURIComponent(slug), { cache: 'no-cache' })
     .then((r) => (r.ok ? r.json() : null))
     .then((g) => {
@@ -1061,7 +1064,6 @@ function viewGuide(slug) {
       document.title = g.h1 + ' · ' + (isEN() ? 'Mktabet Softat' : 'مكتبة سوفتات');
     })
     .catch(() => {});
-  return box + footer();
 }
 
 /* ------------------------------- router --------------------------------- */
@@ -1224,6 +1226,8 @@ function afterRender(parts) {
     dl.addEventListener('click', () => startDownload(id, dl));
   }
   if (parts[0] === 'account') wireAccount();
+  if (parts[0] === 'guide') loadGuide(parts[1] || 'channels');
+  if (parts[0] === 'nilesat') loadNilesat();
   const fav = $('#favbtn');
   if (fav) {
     fav.addEventListener('click', async () => {

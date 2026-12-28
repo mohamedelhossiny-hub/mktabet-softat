@@ -487,3 +487,10 @@ html[data-theme="dark"] .btn.ghost:hover{background:rgba(124,140,255,.12)}
 .credit{margin-top:22px;border:1px solid var(--rule);border-radius:12px;padding:10px 14px;background:var(--paper2)}
 .credit h2{margin:0 0 4px;font-size:14px}
 .guide-next{margin-top:16px}
+
+
+/* ==== أحجام أيقونات القنوات: مقفولة مهما كان الكاش ==== */
+.chan{width:34px;height:34px;flex:none;overflow:hidden}
+.chan svg{width:18px !important;height:18px !important;max-width:18px;max-height:18px;display:block;flex:none}
+.chan-link svg{width:15px !important;height:15px !important;max-width:15px;max-height:15px;display:block;flex:none}
+.mast .chan + .chan{margin-inline-start:6px}

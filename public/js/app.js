@@ -1,7 +1,7 @@
 /* مكتبة سوفتات — front end (vanilla JS, no build step) */
 'use strict';
 
-const state = { brands: [], files: [], stats: {}, q: '', f: {}, token: sessionStorage.getItem('sofa_token') || '', me: null };
+const state = { brands: [], files: [], stats: {}, q: '', f: {}, token: sessionStorage.getItem('sofa_token') || '', me: null, launchers: {} };
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = () => document.getElementById('app');
@@ -98,6 +98,13 @@ const shortDate = (s) => {
 const sizeText = (f) => (f && f.sizeLabel ? f.sizeLabel : 'حجم غير معروف');
 const typeAr = (t) => (t === 'channels' ? 'ملف قنوات' : t === 'tools' ? 'برامج' : 'سوفت');
 const brandOf = (id) => (state.allBrands || state.brands).find((b) => b.id === id) || state.brands.find((b) => b.id === id) || { id, ar: id, en: id };
+function launcherFor(f) {
+  const map = state.launchers || {};
+  let best = '';
+  for (const k in map) if (f.id.startsWith(k + '-') && k.length > best.length) best = k;
+  return best ? map[best] : '';
+}
+
 const byId = (id) => state.files.find((f) => f.id === id) || (state.hidden || []).find((f) => f.id === id);
 
 function attrGroups() {
@@ -599,6 +606,7 @@ function viewFile(id) {
     <div><span>تاريخ الإصدار</span><b class="ar">${f.date ? esc(dFmt.format(parseDate(f.date))) : '—'}</b>${f.date && hijri(parseDate(f.date)) ? `<em class="hijri ar">· ${esc(hijri(parseDate(f.date)))}</em>` : ''}</div>
     <div><span>حجم الملف</span><b class="ar">${esc(sizeText(f))}</b></div>
     <div class="fnrow"><span>اسم الملف</span><b class="fnval" dir="ltr">${esc(f.original || f.id)}</b></div>
+    ${(() => { const lid = launcherFor(f); return lid ? `<div class="lrow"><span>اللانشر</span><b><a class="lbtn" href="#/file/${encodeURIComponent(lid)}">تنزيل اللانشر</a></b></div>` : ''; })()}
     <div><span>عدد التحميلات</span><b id="dlcount" dir="ltr">${fmt(f.downloads)}</b></div>
     ${((b.attrs || []).filter((a) => f.attrs && f.attrs[a.key]).map((a) => {
       const o = (a.options || []).find((x) => x.v === f.attrs[a.key]);
@@ -1088,6 +1096,10 @@ function uploadFile(e) {
   try {
     await loadCatalog();
     await Promise.race([loadMe().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
+    try {
+      const lr = await fetch('/data/launchers.json', { cache: 'no-cache' });
+      if (lr.ok) { const ld = await lr.json(); state.launchers = ld.models || {}; }
+    } catch (_) {}
   } catch (e) {
     app().innerHTML = '<div class="sempty"><b>مش قادر أحمّل البيانات</b><span>جرّب تحديث الصفحة</span></div>';
     return;

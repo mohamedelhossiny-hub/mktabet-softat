@@ -232,7 +232,7 @@ const adSlot = (size, variant) => {
 /* مساحات إعلانية فاضية: تتعبّى بكود لاحقًا من غير ما تتلمس تخطيط الصفحة */
 const adPlaceholder = (id, size) => `<aside class="ad ad--ph" data-ad-slot="${id}" data-ad-size="${size}" aria-label="مساحة إعلانية">
     <b class="ad__label">إعلان</b>
-    <div class="ad__box" data-ad-code="${id}"><span class="ad__hint">${size}</span></div>
+    <div class="ad__box" data-ad-code="${id}"><span class="ad__hint"><i class="ph-d">${size}</i><i class="ph-m">320 × 100</i></span></div>
   </aside>`;
 
 
@@ -702,12 +702,14 @@ function viewPrivacy() {
     <p>Mktabet Softat is an Arabic site that indexes and hosts firmware and channel files for satellite receivers. The site does not ask visitors to create an account and does not ask for personal data to download any file.</p>
     <h2>Data we collect</h2>
     <ul>
-      <li>Automatic technical data: IP address, device and browser type, operating system, the pages you visited, the file you downloaded and the time of the visit. This is used for visit statistics and to protect the site from automated downloading.</li>
+      <li>Automatic technical data: device and browser type, operating system, the pages you visited, the file you downloaded and the time of the visit. This is used for visit statistics and to protect the site from automated downloading.</li>
+      <li>We do not store the IP address of any visitor. To count unique visitors an address is turned into a one-way hash with a salt that changes every day, and that hash cannot be traced back to a person.</li>
       <li>We do not collect names, phone numbers or payment data from visitors.</li>
     </ul>
     <h2>Cookies and third-party advertising</h2>
     <ul>
       <li>The site uses cookies that are necessary to run the pages and to remember the chosen language (Arabic or English).</li>
+      <li>Our own visit counter runs on this server, not on anyone else's. It sets one first-party cookie (from this site, not from any outside company) so that a returning browser is not counted as a new visitor, and it records which pages were opened and which files were downloaded. It stores no IP address, it does not follow you to other sites, and it does not run at all when your browser sends a Do Not Track signal.</li>
       <li>We use external advertising networks to show the ads that fund the site. Those networks may set cookies, pixels or similar identifiers on your browser and read your IP address and device type in order to measure ad performance and show relevant ads. We do not control those files and do not hold their data.</li>
       <li>You can disable or delete cookies from your browser settings and the site will remain usable.</li>
     </ul>
@@ -729,12 +731,14 @@ function viewPrivacy() {
     <p>«مكتبة سوفتات» موقع عربي لفهرسة وتحميل سوفتات أجهزة استقبال القنوات (الرسيفرات) وملفات القنوات. الموقع لا يطلب من الزائر تسجيل حساب ولا يطلب بيانات شخصية لتحميل أي ملف.</p>
     <h2>البيانات التي نجمعها</h2>
     <ul>
-      <li>بيانات تقنية تلقائية: عنوان IP، نوع الجهاز والمتصفح، نظام التشغيل، الصفحات التي زرتها، الملف الذي حمّلته، ووقت الزيارة. تُستخدم لإحصاءات الزيارات وحماية الموقع من التحميل الآلي.</li>
+      <li>بيانات تقنية تلقائية: نوع الجهاز والمتصفح، نظام التشغيل، الصفحات التي زرتها، الملف الذي حمّلته، ووقت الزيارة. تُستخدم لإحصاءات الزيارات وحماية الموقع من التحميل الآلي.</li>
+      <li>لا نخزّن عنوان IP لأي زائر. ولعدّ الزوار الفريدين يتحوّل العنوان إلى بصمة مشفّرة في اتجاه واحد (hash) بملح يتغيّر كل يوم، ولا يمكن الرجوع منها إلى شخص.</li>
       <li>لا نجمع أسماء ولا أرقام هواتف ولا بيانات دفع من الزوار.</li>
     </ul>
     <h2>الكوكيز وإعلانات الطرف الثالث</h2>
     <ul>
       <li>يستخدم الموقع كوكيز ضرورية لتشغيل الصفحات وتذكّر اللغة المختارة (عربي/إنجليزي).</li>
+      <li>عدّاد الزيارات عندنا يعمل على خادم الموقع نفسه وليس عند أي شركة خارجية. يضع كوكي واحد من طرف أول (من موقعنا) حتى لا يُحسب المتصفح العائد زائرًا جديدًا، ويسجّل الصفحات التي فُتحت والملفات التي حُمّلت. لا يخزّن عنوان IP، ولا يتتبعك في مواقع أخرى، ولا يعمل إطلاقًا إذا كان متصفحك يرسل إشارة «عدم التتبع» (Do Not Track).</li>
       <li>نستعين بشبكات إعلانية خارجية لعرض الإعلانات التي تمول الموقع. هذه الشبكات قد تضع كوكيز أو بيكسل أو معرفات مشابهة على متصفحك، وتقرأ عنوان IP ونوع الجهاز، وذلك لقياس أداء الإعلانات وعرض إعلانات مناسبة. لا نتحكم في هذه الملفات ولا نملك بياناتها.</li>
       <li>يمكنك تعطيل الكوكيز أو حذفها من إعدادات متصفحك، وسيبقى الموقع قابلًا للاستخدام.</li>
     </ul>
@@ -1272,6 +1276,16 @@ function uploadFile(e) {
     return;
   }
   window.addEventListener('hashchange', route);
+  // عدّاد الزيارات: نبضة صغيرة عند التنقل داخل الموقع فقط (لا تعطّل الصفحة، ولا تعمل مع إشارة عدم التتبع)
+  window.addEventListener('hashchange', () => {
+    try {
+      const dnt = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      if (dnt === '1' || dnt === 'yes' || navigator.globalPrivacyControl === true) return;
+      const body = JSON.stringify({ p: '/#/' + String(location.hash || '').replace(/^#\/?/, '') });
+      if (navigator.sendBeacon) navigator.sendBeacon('/api/pv', new Blob([body], { type: 'application/json' }));
+      else fetch('/api/pv', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+    } catch (_) {}
+  });
   window.addEventListener('popstate', route);
   route();
   const bootEl = document.getElementById('boot');

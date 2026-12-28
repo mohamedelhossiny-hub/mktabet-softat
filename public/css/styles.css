@@ -437,3 +437,12 @@ html[data-theme="dark"] .btn.ghost:hover{background:rgba(124,140,255,.12)}
 .ad--desk{display:block;max-width:352px;margin-inline:auto}
 .ad--desk .ad__slot--net{padding:10px 0;justify-content:center}
 .ad--sticky .ad__box--net{margin:6px 8px 8px;display:flex;justify-content:center}
+
+/* ==== مساحات فاضية: مقاس 320×100 على الموبايل بدل 728×90 ==== */
+.ad__hint i{font-style:normal}
+.ad__hint .ph-m{display:none}
+@media (max-width:720px){
+  .ad__hint .ph-d{display:none}
+  .ad__hint .ph-m{display:inline}
+  .ad--ph[data-ad-size^="728"] .ad__box{min-height:100px}
+}

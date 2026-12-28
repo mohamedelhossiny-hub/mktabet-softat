@@ -14,6 +14,8 @@ const PUBLIC = path.join(ROOT, 'public');
 const DATA = path.join(ROOT, 'data');
 const UPLOADS = path.join(DATA, 'uploads');
 const DB_FILE = path.join(DATA, 'db.json');
+// عدّاد الزيارات: يعمل على الخادم نفسه، بدون أي خدمة خارجية
+const analytics = require('./analytics')({ dataDir: DATA });
 const TAXONOMY_FILE = path.join(DATA, 'taxonomy.json');
 
 const PORT = Number(process.env.PORT || 8080);
@@ -332,7 +334,7 @@ function seoRoute(req, res, pathname) {
   if (isEn) pathname = pathname.slice(3) || '/';
 
   if (pathname === '/robots.txt') {
-    const body = ['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Disallow: /download/', '', 'Sitemap: ' + SITE_URL + '/sitemap.xml', ''].join('\n');
+    const body = ['User-agent: *', 'Allow: /', 'Disallow: /api/\nDisallow: /s-', 'Disallow: /download/', '', 'Sitemap: ' + SITE_URL + '/sitemap.xml', ''].join('\n');
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
     res.end(body);
     return true;
@@ -588,6 +590,9 @@ const server = http.createServer((req, res) => {
   const parsed = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
   const pathname = parsed.pathname;
   const method = req.method;
+
+  // عدّاد الزيارات + صفحة الإحصائيات الخاصة (تتعامل مع طلبها وترجع true، غير كده مفيش أي تأثير)
+  if (analytics.handle(req, res, pathname, method, parsed)) return;
 
   // ---- API -------------------------------------------------------------
   if (pathname === '/api/health') return sendJSON(res, 200, { ok: true });

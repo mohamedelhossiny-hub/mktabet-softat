@@ -585,7 +585,8 @@ function bodyFile(d, f, isEn) {
   const row = (k, v) => (v ? '<dt>' + xh(k) + '</dt><dd>' + xh(v) + '</dd>' : '');
   return crumbs([[isEn ? 'Home' : 'الرئيسية', isEn ? '/en/' : '/'], [b ? b.ar : f.brand, '/brand/' + encodeURIComponent(f.brand)], [f.model || '', null]]) +
     '<h1>' + xh(fTitle(f)) + '</h1>' +
-    '<dl>' + row(isEn ? 'Version' : 'الإصدار', f.version) + row(isEn ? 'Release date' : 'تاريخ الإصدار', f.date) +
+    '<dl>' + row(isEn ? 'Version' : 'الإصدار', f.version)
+    + (f.date ? '<dt>' + (isEn ? 'Release date' : 'تاريخ الإصدار') + '</dt><dd><time datetime="' + xh(f.date) + '">' + xh(f.date) + '</time></dd>' : '') +
     row(isEn ? 'Size' : 'الحجم', fileSize(f)) + row(isEn ? 'File name' : 'اسم الملف', f.original) +
     row(isEn ? 'Downloads' : 'عدد التحميلات', String(f.downloads || 0)) + '</dl>' +
     '<p><a href="/download/' + encodeURIComponent(f.id) + '" rel="nofollow">' + (isEn ? 'Download ' : 'تحميل ') + xh(fTitle(f)) + '</a></p>' +

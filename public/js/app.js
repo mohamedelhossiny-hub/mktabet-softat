@@ -645,7 +645,7 @@ function viewFile(id) {
 
   <div class="metagrid">
     <div><span>الإصدار</span><b dir="ltr">${esc(f.version || '—')}</b></div>
-    <div><span>تاريخ الإصدار</span><b class="ar">${f.date ? esc(dateFmt(parseDate(f.date))) : '—'}</b>${f.date && !isEN() && hijri(parseDate(f.date)) ? `<em class="hijri ar">· ${esc(hijri(parseDate(f.date)))}</em>` : ''}</div>
+    <div><span>تاريخ الإصدار</span><b class="ar">${f.date ? `<time datetime="${esc(f.date)}">${esc(dateFmt(parseDate(f.date)))}</time>` : '—'}</b>${f.date && !isEN() && hijri(parseDate(f.date)) ? `<em class="hijri ar">· ${esc(hijri(parseDate(f.date)))}</em>` : ''}</div>
     <div><span>حجم الملف</span><b class="ar">${esc(sizeText(f))}</b></div>
     <div class="fnrow"><span>اسم الملف</span><b class="fnval" dir="ltr">${esc(f.original || f.id)}</b></div>
     ${(() => { const lid = launcherFor(f); return lid ? `<div class="lrow"><span>اللانشر</span><b><a class="lbtn" href="${L('/f/' + encodeURIComponent(lid))}">تنزيل اللانشر</a></b></div>` : ''; })()}

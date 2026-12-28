@@ -309,6 +309,41 @@ function sendPage(res, status, head, lang, body) {
 
 
 /* ------------------------------ guides ----------------------------------- */
+const GUIDE_TARGETS = {
+  channels: { hub: '/type/channels' },
+  '1506': { model: '1506' },
+  gx6605: { model: 'GX6605' },
+  ali: { model: 'ALI' },
+  senator: { brand: 'senator' },
+  tiger: { brand: 'tiger' }
+};
+function guideLinks(g) {
+  const d = readDB();
+  const vis = visibleFiles(d);
+  const t = GUIDE_TARGETS[g.slug] || {};
+  const out = { brand: null, models: [], hub: t.hub || '/type/channels' };
+  if (t.brand) {
+    const b = d.brands.find((x) => x.id === t.brand);
+    if (b) out.brand = { id: b.id, ar: b.ar, en: b.en, count: vis.filter((f) => f.brand === b.id).length };
+  }
+  let pool = vis;
+  if (t.brand) pool = pool.filter((f) => f.brand === t.brand);
+  if (t.model) {
+    const q = String(t.model).toUpperCase();
+    pool = pool.filter((f) => String(f.model || '').toUpperCase().indexOf(q) !== -1);
+  }
+  const counts = new Map();
+  for (const f of pool) {
+    const key = f.brand + '|' + f.model;
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  out.models = Array.from(counts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([key, n]) => { const parts = key.split('|'); return { brand: parts[0], model: parts[1], n }; });
+  return out;
+}
+
 function guideLinkify(text, isEn) {
   return xh(text).replace(/\[\[a:([^|\]]+)\|([^\]]+)\]\]/g, (m, p, label) =>
     '<a href="' + (isEn ? '/en' : '') + p + '">' + label + '</a>');
@@ -320,6 +355,21 @@ function guideBlocks(blocks, isEn) {
     return '<p>' + guideLinkify(b.text, isEn) + '</p>';
   }).join('');
 }
+function nilesatSite() {
+  const d = readDB();
+  const vis = visibleFiles(d).filter((f) => f.type === 'channels');
+  const counts = new Map();
+  let newest = '';
+  for (const f of vis) {
+    const key = f.brand + '|' + f.model;
+    counts.set(key, (counts.get(key) || 0) + 1);
+    if ((f.date || '') > newest) newest = f.date || '';
+  }
+  const models = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 12)
+    .map(([k, n]) => { const q = k.split('|'); return { brand: q[0], model: q[1], n }; });
+  return { count: vis.length, newest, models };
+}
+
 function nilesatHtml(isEn) {
   const L = (p) => (isEn ? '/en' : '') + p;
   const crumb = '<nav class="crumbs"><a href="' + L('/') + '">' + (isEn ? 'Home' : 'الرئيسية') + '</a> · <a href="' + L('/type/channels') + '">'
@@ -330,11 +380,28 @@ function nilesatHtml(isEn) {
     + '<a class="btn ink" href="' + xh(it.link) + '" target="_blank" rel="noopener nofollow">' + (isEn ? 'Download' : 'تحميل') + '</a></article>';
   const singles = NILESAT.filter((x) => x.kind === 'single');
   const bundle = NILESAT.filter((x) => x.kind === 'bundle');
+  const site = nilesatSite();
+  const onSite = '<section class="guide-files"><h2>' + (isEn ? 'Channel files on the site' : 'ملفات القنوات على الموقع') + '</h2>'
+    + '<p>' + (isEn
+        ? 'The library already carries ' + site.count + ' channel files, hosted here and downloading directly from the site.'
+        : 'المكتبة فيها ' + site.count + ' ملف قنوات مستضاف على الموقع نفسه، بينزل تحميل مباشر من غير ما تسيب الصفحة.') + '</p>'
+    + '<ul>' + site.models.map((m) => '<li><a href="' + L('/brand/' + encodeURIComponent(m.brand)) + '?model=' + encodeURIComponent(m.model) + '">'
+        + xh(m.model) + '</a> (' + m.n + (isEn ? ')' : ' ملف)') + '</li>').join('') + '</ul>'
+    + '<p><a href="' + L('/type/channels') + '">' + (isEn ? 'All channel files' : 'كل ملفات القنوات') + '</a></p></section>';
+  const steps = '<section class="guide-steps"><h2>' + (isEn ? 'How to install it' : 'طريقة التركيب') + '</h2><ol>'
+    + (isEn
+      ? '<li>Format a USB stick as FAT32 and put the .bin file at its root, not inside a folder.</li><li>Unplug the receiver, insert the stick, plug it back in.</li><li>From the remote: Menu, then Expansion or USB, then Channel List, pick the file and choose Upgrade.</li><li>Wait 30 seconds to two minutes, then restart the receiver from the remote.</li>'
+      : '<li>فرمت الفلاشة FAT32 وحط ملف <bdi>.bin</bdi> على الروت، مش جوه فولدر.</li><li>افصل الرسيفر من الكهربا، حط الفلاشة، ورجّع الكهربا.</li><li>من الريموت: <bdi>Menu</bdi> ثم التوسعة أو <bdi>USB</bdi> ثم ملف القنوات، اختار الملف واختار تحميل.</li><li>استنى من ٣٠ ثانية لدقيقتين، وبعدين اقفل الرسيفر وافتحه من الريموت.</li>')
+    + '</ol><p><a href="' + L('/guide/channels') + '">' + (isEn ? 'The full step-by-step guide' : 'الدليل الكامل خطوة بخطوة') + '</a></p></section>';
+  const updated = '<p class="nilesat-updated">' + (isEn ? 'Last updated: ' : 'آخر تحديث: ')
+    + '<bdi>' + (site.newest || '') + '</bdi></p>';
   return crumb + '<article class="guide nilesat">'
     + '<h1>' + (isEn ? 'Nile Sat 2026 channel file — direct download' : 'ملف قنوات نايل سات 2026 — تحميل مباشر') + '</h1>'
     + '<p class="deck">' + (isEn
       ? 'The Nile Sat 2026 channel file, ready to load: pick the single file for your receiver first. It is small, and it is what most receivers need.'
       : 'ملف قنوات نايل سات 2026 جاهز للتركيب. اختار الملف المنفرد اللي يناسب جهازك الأول: حجمه صغير، وهو اللي بيحتاجه أغلب الأجهزة.') + '</p>'
+    + updated
+    + onSite
     + '<h2>' + (isEn ? 'Single files' : 'الملفات المنفردة') + '</h2>'
     + '<div class="dl-grid">' + singles.map(card).join('') + '</div>'
     + '<h2>' + (isEn ? 'Full package' : 'الباكدج الكامل') + '</h2>'
@@ -346,6 +413,7 @@ function nilesatHtml(isEn) {
     + (isEn ? 'These channel files were collected by Samir Rashwan and published by Kimo Sat; the package itself carries the same notice.'
             : 'الملفات دي جمعها <b>سمير رشوان</b> وطلعها <b>كيمو سات</b>، والباكدج نفسه فيه نفس التنويه. الحقوق لأصحابها.')
     + '</p></section>'
+    + steps
     + '<p class="guide-next"><a href="' + L('/guide/channels') + '">' + (isEn ? 'How to install a channel file, step by step' : 'طريقة تركيب ملف القنوات خطوة بخطوة') + '</a></p>'
     + '</article>';
 }
@@ -357,6 +425,13 @@ function bodyGuide(g, isEn) {
     ? '<section class="faq"><h2>' + (isEn ? 'Common questions' : 'أسئلة شائعة') + '</h2>'
       + g.faq.map((f) => '<h3>' + xh(f.q) + '</h3><p>' + guideLinkify(f.a, isEn) + '</p>').join('') + '</section>'
     : '';
+  const links = guideLinks(g);
+  const fileBlock = '<section class="guide-files"><h2>' + (isEn ? 'Files' : 'الملفات') + '</h2>'
+    + (links.brand ? '<p><a href="' + L('/brand/' + encodeURIComponent(links.brand.id)) + '">'
+        + (isEn ? 'All ' + xh(links.brand.en) + ' files' : 'كل ملفات ' + xh(links.brand.ar)) + ' (' + links.brand.count + ')</a></p>' : '')
+    + (links.models.length ? '<ul>' + links.models.map((m) => '<li><a href="' + L('/brand/' + encodeURIComponent(m.brand))
+        + '?model=' + encodeURIComponent(m.model) + '">' + xh(m.model) + '</a> (' + m.n + (isEn ? ')' : ' ملف)') + '</li>').join('') + '</ul>' : '')
+    + '<p><a href="' + L(links.hub) + '">' + (isEn ? 'All channel files' : 'كل ملفات القنوات') + '</a></p></section>';
   const related = '<section class="guide-rel"><h2>' + (isEn ? 'Useful pages' : 'صفحات مفيدة') + '</h2><ul>'
     + [['/nilesat', isEn ? 'Nile Sat channel files' : 'ملفات قنوات نايل سات'],
        ['/type/channels', isEn ? 'All channel files' : 'كل ملفات القنوات'],
@@ -365,7 +440,7 @@ function bodyGuide(g, isEn) {
       .map((x) => '<li><a href="' + L(x[0]) + '">' + xh(x[1]) + '</a></li>').join('') + '</ul></section>';
   return crumb + '<article class="guide"><h1>' + xh(g.h1) + '</h1>' + guideBlocks(g.intro, isEn)
     + g.sections.map((sec) => '<h2>' + xh(sec.h2) + '</h2>' + guideBlocks(sec.blocks, isEn)).join('')
-    + faq + related + '</article>';
+    + faq + fileBlock + related + '</article>';
 }
 
 function siteLd() {
@@ -981,10 +1056,10 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/api/catalog' && method === 'GET') return sendJSON(res, 200, catalog());
-  if (pathname === '/api/nilesat' && method === 'GET') return sendJSON(res, 200, { items: NILESAT });
+  if (pathname === '/api/nilesat' && method === 'GET') return sendJSON(res, 200, { items: NILESAT, site: nilesatSite() });
   if (pathname.indexOf('/api/guide/') === 0 && method === 'GET') {
     const g = GUIDES.find((x) => x.slug === pathname.slice('/api/guide/'.length).replace(/\/$/, ''));
-    if (g) return sendJSON(res, 200, g);
+    if (g) return sendJSON(res, 200, Object.assign({}, g, { links: guideLinks(g) }));
     return sendJSON(res, 404, { ok: false, error: 'not found' });
   }
 

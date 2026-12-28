@@ -1013,6 +1013,11 @@ function guideHtml(g) {
     ? `<section class="faq"><h2>${isEN() ? 'Common questions' : 'أسئلة شائعة'}</h2>`
       + g.faq.map((f) => `<h3>${esc(f.q)}</h3><p>${guideLink(f.a)}</p>`).join('') + '</section>'
     : '';
+  const links = g.links || { models: [], hub: '/type/channels' };
+  const fileBlock = `<section class="guide-files"><h2>${isEN() ? 'Files' : 'الملفات'}</h2>`
+    + (links.brand ? `<p><a href="${L('/brand/' + encodeURIComponent(links.brand.id))}">${isEN() ? 'All ' + esc(links.brand.en) + ' files' : 'كل ملفات ' + esc(links.brand.ar)} (${links.brand.count})</a></p>` : '')
+    + (links.models && links.models.length ? '<ul>' + links.models.map((m) => `<li><a href="${L('/brand/' + encodeURIComponent(m.brand))}?model=${encodeURIComponent(m.model)}">${esc(m.model)}</a> (${m.n}${isEN() ? ')' : ' ملف)'}</li>`).join('') + '</ul>' : '')
+    + `<p><a href="${L(links.hub)}">${isEN() ? 'All channel files' : 'كل ملفات القنوات'}</a></p></section>`;
   const related = `<section class="guide-rel"><h2>${isEN() ? 'Useful pages' : 'صفحات مفيدة'}</h2><ul>`
     + [['/nilesat', isEN() ? 'Nile Sat channel files' : 'ملفات قنوات نايل سات'],
        ['/type/channels', isEN() ? 'All channel files' : 'كل ملفات القنوات'],
@@ -1022,7 +1027,7 @@ function guideHtml(g) {
   return `<nav class="crumbs"><a href="${L('/')}">${isEN() ? 'Home' : 'الرئيسية'}</a> · <a href="${L('/guide/channels')}">${isEN() ? 'Install guides' : 'أدلة التركيب'}</a> · ${esc(g.h1)}</nav>`
     + `<article class="guide"><h1>${esc(g.h1)}</h1>` + guideBlocks(g.intro)
     + g.sections.map((sec) => `<h2>${esc(sec.h2)}</h2>` + guideBlocks(sec.blocks)).join('')
-    + faq + related + '</article>';
+    + faq + fileBlock + related + '</article>';
 }
 function nilesatCard(it) {
   return `<article class="dl-card"><h3>${esc(it.title)}</h3>`
@@ -1039,13 +1044,26 @@ function loadNilesat() {
     if (!el || !d || !d.items) return;
     const singles = d.items.filter((x) => x.kind === 'single');
     const bundle = d.items.filter((x) => x.kind === 'bundle');
+    const site = d.site || { count: 0, newest: '', models: [] };
+    const onSite = `<section class="guide-files"><h2>${isEN() ? 'Channel files on the site' : 'ملفات القنوات على الموقع'}</h2>`
+      + `<p>${isEN() ? 'The library already carries ' + site.count + ' channel files, hosted here and downloading directly from the site.' : 'المكتبة فيها ' + site.count + ' ملف قنوات مستضاف على الموقع نفسه، بينزل تحميل مباشر من غير ما تسيب الصفحة.'}</p>`
+      + '<ul>' + (site.models || []).map((m) => `<li><a href="${L('/brand/' + encodeURIComponent(m.brand))}?model=${encodeURIComponent(m.model)}">${esc(m.model)}</a> (${m.n}${isEN() ? ')' : ' ملف)'}</li>`).join('') + '</ul>'
+      + `<p><a href="${L('/type/channels')}">${isEN() ? 'All channel files' : 'كل ملفات القنوات'}</a></p></section>`;
+    const steps = `<section class="guide-steps"><h2>${isEN() ? 'How to install it' : 'طريقة التركيب'}</h2><ol>`
+      + (isEN()
+        ? '<li>Format a USB stick as FAT32 and put the .bin file at its root, not inside a folder.</li><li>Unplug the receiver, insert the stick, plug it back in.</li><li>From the remote: Menu, then Expansion or USB, then Channel List, pick the file and choose Upgrade.</li><li>Wait 30 seconds to two minutes, then restart the receiver from the remote.</li>'
+        : '<li>فرمت الفلاشة FAT32 وحط ملف <bdi>.bin</bdi> على الروت، مش جوه فولدر.</li><li>افصل الرسيفر من الكهربا، حط الفلاشة، ورجّع الكهربا.</li><li>من الريموت: <bdi>Menu</bdi> ثم التوسعة أو <bdi>USB</bdi> ثم ملف القنوات، اختار الملف واختار تحميل.</li><li>استنى من ٣٠ ثانية لدقيقتين، وبعدين اقفل الرسيفر وافتحه من الريموت.</li>')
+      + `</ol><p><a href="${L('/guide/channels')}">${isEN() ? 'The full step-by-step guide' : 'الدليل الكامل خطوة بخطوة'}</a></p></section>`;
+    const updated = `<p class="nilesat-updated">${isEN() ? 'Last updated: ' : 'آخر تحديث: '}<bdi>${esc(site.newest || '')}</bdi></p>`;
     el.outerHTML = `<nav class="crumbs"><a href="${L('/')}">${isEN() ? 'Home' : 'الرئيسية'}</a> · <a href="${L('/type/channels')}">${isEN() ? 'Channel files' : 'ملفات القنوات'}</a> · ${isEN() ? 'Nile Sat 2026' : 'نايل سات 2026'}</nav>`
       + `<article class="guide nilesat"><h1>${isEN() ? 'Nile Sat 2026 channel file — direct download' : 'ملف قنوات نايل سات 2026 — تحميل مباشر'}</h1>`
       + `<p class="deck">${isEN() ? 'The Nile Sat 2026 channel file, ready to load: pick the single file for your receiver first. It is small, and it is what most receivers need.' : 'ملف قنوات نايل سات 2026 جاهز للتركيب. اختار الملف المنفرد اللي يناسب جهازك الأول: حجمه صغير، وهو اللي بيحتاجه أغلب الأجهزة.'}</p>`
+      + updated + onSite
       + `<h2>${isEN() ? 'Single files' : 'الملفات المنفردة'}</h2><div class="dl-grid">${singles.map(nilesatCard).join('')}</div>`
       + `<h2>${isEN() ? 'Full package' : 'الباكدج الكامل'}</h2><p>${isEN() ? 'If you want everything at once: 293 channel files for all the models in one package, 208 MB.' : 'لو عايز كل حاجة مرة واحدة: 293 ملف قنوات لكل الموديلات في باكدج واحد، 208 ميجا.'}</p>`
       + `<div class="dl-grid">${bundle.map(nilesatCard).join('')}</div>`
       + `<section class="credit"><h2>${isEN() ? 'Credit' : 'حقوق الملفات'}</h2><p>${isEN() ? 'These channel files were collected by Samir Rashwan and published by Kimo Sat; the package itself carries the same notice.' : 'الملفات دي جمعها <b>سمير رشوان</b> وطلعها <b>كيمو سات</b>، والباكدج نفسه فيه نفس التنويه. الحقوق لأصحابها.'}</p></section>`
+      + steps
       + `<p class="guide-next"><a href="${L('/guide/channels')}">${isEN() ? 'How to install a channel file, step by step' : 'طريقة تركيب ملف القنوات خطوة بخطوة'}</a></p></article>`;
     document.title = (isEN() ? 'Nile Sat 2026 channel file — direct download' : 'ملف قنوات نايل سات 2026 — تحميل مباشر') + ' · ' + (isEN() ? 'Mktabet Softat' : 'مكتبة سوفتات');
   }).catch(() => {

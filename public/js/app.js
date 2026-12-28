@@ -457,6 +457,27 @@ function viewList(kind) {
   ${footer()}`;
 }
 
+function offlineFiles() {
+  return (state.files || []).filter((f) => /أوفلاين|offline/i.test(`${f.brand || ''} ${f.model || ''} ${f.title || ''} ${f.notes || ''} ${f.original || ''}`));
+}
+
+function viewOffline() {
+  const files = newest(offlineFiles());
+  const body = files.length
+    ? `<section class="sec">
+         <div class="shead"><h2>ملفات الأوفلاين</h2><span>${files.length} ملف</span></div>
+         ${rows(files)}
+       </section>`
+    : `<div class="sempty"><b>قسم الأوفلاين لسه بيتجهز</b><span>مفيش ملفات هنا لحد الآن. أول ما تنزل هتظهر في القسم ده زي باقي الأقسام.</span></div>`;
+  return `${backLink('الرئيسية', '#/')}
+  <div class="kicker">أوفلاين</div>
+  <h1>أوفلاين</h1>
+  <p class="deck">سوفتات وملفات الأوفلاين · ${files.length} ملف</p>
+  ${body}
+  ${adSlot('320 × 100', 'v4')}
+  ${footer()}`;
+}
+
 function viewFile(id) {
   const f = byId(id);
   if (!f) return `${backLink('الرئيسية', '#/')}<div class="sempty"><b>الملف مش موجود</b><span>يمكن اتحذف أو اللينك قديم</span></div>`;
@@ -665,6 +686,7 @@ function route() {
   else if (parts[0] === 'type' && parts[1] === 'channels') { html = viewList('channels'); }
   else if (parts[0] === 'type' && parts[1] === 'tools') { html = viewList('tools'); }
   else if (parts[0] === 'loaders') { html = viewList('loaders'); }
+  else if (parts[0] === 'offline') { html = viewOffline(); }
   else { html = viewHome(); }
   app().innerHTML = html;
   document.title = titleFor(parts);
@@ -685,6 +707,7 @@ function titleFor(parts) {
   if (parts[0] === 'top') return 'الأكثر تحميلًا · ' + SITE;
   if (parts[0] === 'type') return 'ملفات القنوات · ' + SITE;
   if (parts[0] === 'loaders') return 'لودرات · ' + SITE;
+  if (parts[0] === 'offline') return 'أوفلاين · ' + SITE;
   return SITE;
 }
 

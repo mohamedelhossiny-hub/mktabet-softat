@@ -175,6 +175,28 @@ function openShare(btn) {
   if (panel) { panel.hidden = false; panel.dataset.owner = url; }
 }
 
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  try { localStorage.setItem('sofa_theme', theme); } catch (_) {}
+  const btn = document.getElementById('themetoggle');
+  if (btn) btn.innerHTML = `<svg aria-hidden="true"><use href="#i-${theme === 'dark' ? 'sun' : 'moon'}"/></svg>`;
+  const meta = document.getElementById('themecolor');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#0F1220' : '#FCFBF8');
+}
+
+function wireTheme() {
+  const btn = document.getElementById('themetoggle');
+  const cur = document.documentElement.getAttribute('data-theme') || 'light';
+  applyTheme(cur);
+  if (btn && !btn.dataset.wired) {
+    btn.dataset.wired = '1';
+    btn.addEventListener('click', () => {
+      const now = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(now);
+    });
+  }
+}
+
 function wireShare() {
   if (wireShare.done) return;
   wireShare.done = true;
@@ -934,6 +956,7 @@ function uploadFile(e) {
     bootEl.classList.add('off');
     setTimeout(() => bootEl.remove(), 260);
   }
+  wireTheme();
   wireShare();
   mountPopunder();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

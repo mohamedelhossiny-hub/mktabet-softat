@@ -710,7 +710,7 @@ function seoRoute(req, res, pathname) {
       return true;
     }
   }
-  if (pathname === '/admin') {
+  if (pathname === '/admin' || pathname === '/en/admin') {
     sendPage(res, 200, headBlock({
       title: 'لوحة التحكم · ' + SITE_NAME, desc: 'لوحة تحكم مكتبة سوفتات.',
       canonical: SITE_URL + '/admin', altAr: SITE_URL + '/admin', altEn: SITE_URL + '/admin', lang: 'ar', noindex: true

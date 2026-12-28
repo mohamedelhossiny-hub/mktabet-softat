@@ -379,7 +379,7 @@ function footer() {
   return `<footer class="foot">
     <span class="fname">مكتبة سوفتات</span><span class="fen">MKTABETSOFTAT</span>
     <div class="foot-chan"><a class="chan-link chan--tg" href="${CH_TG}" target="_blank" rel="noopener"><svg aria-hidden="true" width="15" height="15" style="width:15px;height:15px;display:block;flex:none"><use href="#i-tg"/></svg><span>قناة تيليجرام</span></a><a class="chan-link chan--wa" href="${CH_WA}" target="_blank" rel="noopener"><svg aria-hidden="true" width="15" height="15" style="width:15px;height:15px;display:block;flex:none"><use href="#i-wa"/></svg><span>قناة واتساب</span></a></div>
-    <div class="foot-links"><a href="${L('/brands')}">الأقسام</a><a href="${L('/new')}">أحدث الملفات</a><a href="${L('/top')}">الأكثر تحميلًا</a><a href="${L('/search')}">بحث</a><a href="${L('/account')}">حسابي</a><a href="${L('/guide/channels')}">أدلة التركيب</a><a href="${L('/privacy')}">سياسة الخصوصية</a><a href="${L('/contact')}">اتصل بنا</a><a href="${L('/admin')}">لوحة التحكم</a></div>
+    <div class="foot-links"><a href="${L('/brands')}">الأقسام</a><a href="${L('/new')}">أحدث الملفات</a><a href="${L('/top')}">الأكثر تحميلًا</a><a href="${L('/search')}">بحث</a><a href="${L('/account')}">حسابي</a><a href="${L('/guide/channels')}">أدلة التركيب</a><a href="${L('/privacy')}">سياسة الخصوصية</a><a href="${L('/contact')}">اتصل بنا</a></div>
     <div>© ${new Date().getFullYear()} مكتبة سوفتات · كل الحقوق محفوظة</div>
     <div class="fine">تقدر تضيف الموقع على شاشة موبايلك من قائمة المتصفح: إضافة إلى الشاشة الرئيسية.</div>
   </footer>`;

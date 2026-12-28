@@ -30,7 +30,7 @@ const shortDate = (s) => {
 };
 const typeAr = (t) => (t === 'channels' ? 'ملف قنوات' : t === 'tools' ? 'برامج' : 'سوفت');
 const brandOf = (id) => (state.allBrands || state.brands).find((b) => b.id === id) || state.brands.find((b) => b.id === id) || { id, ar: id, en: id };
-const byId = (id) => state.files.find((f) => f.id === id);
+const byId = (id) => state.files.find((f) => f.id === id) || (state.hidden || []).find((f) => f.id === id);
 
 function attrGroups() {
   const map = new Map();
@@ -68,7 +68,8 @@ async function loadCatalog() {
   state.brands = data.brands;
   state.allBrands = data.allBrands || data.brands;
   state.allFiles = data.allFiles || data.files;
-  state.files = data.files;
+  state.hidden = data.files.filter((f) => f.hidden);
+  state.files = data.files.filter((f) => !f.hidden);
   state.stats = data.stats;
 }
 
@@ -437,7 +438,7 @@ function viewFile(id) {
   ${f.title.includes('·') ? '<div class="vsub">' + esc(f.title.split('·').slice(1).join('·').trim()) + '</div>' : ''}
   <div class="path"><a href="#/brand/${f.brand}">${esc(b.ar)}</a><span class="sep">·</span><a href="#/brand/${f.brand}?model=${encodeURIComponent(f.model)}">${esc(f.model)}</a></div>
   ${f.type === 'tools' ? '<div class="toolwarn">أداة بتشتغل على الكمبيوتر (ويندوز)، مش بتتحط على الرسيفر.</div>' : ''}
-  ${f.via === 'mediafire' ? '<div class="hostnote">التحميل مستضاف على ميديافاير</div>' : f.via === 'archive' ? '<div class="hostnote">التحميل مستضاف على أرشيف الإنترنت</div>' : ''}
+  ${f.hidden ? '<div class="hostnote warn"><b>الملف ده بيتعاد استضافته دلوقتي وهيرجع قريب.</b> اللينك القديم لسه شغال وهيرجّعك لنفس الصفحة.</div>' : f.via === 'mediafire' ? '<div class="hostnote">التحميل مستضاف على ميديافاير</div>' : f.via === 'archive' ? '<div class="hostnote">التحميل مستضاف على أرشيف الإنترنت</div>' : ''}
 
   <div class="metagrid">
     <div><span>الإصدار</span><b dir="ltr">${esc(f.version || '—')}</b></div>
@@ -478,7 +479,7 @@ function viewFile(id) {
     ${rows(similar)}
   </section>
   ${footer()}
-  <div class="dlbar"><div class="in"><button class="btn" id="dlbtn"><svg><use href="#i-download"/></svg> تحميل ${typeAr(f.type)} · ${esc(f.sizeLabel)}</button></div></div>`;
+  <div class="dlbar"><div class="in">${f.hidden ? `<button class="btn" disabled>الملف بيتعاد استضافته</button>` : `<button class="btn" id="dlbtn"><svg><use href="#i-download"/></svg> تحميل ${typeAr(f.type)} · ${esc(f.sizeLabel)}</button>`}</div></div>`;
 }
 
 function viewSearch() {

@@ -123,6 +123,7 @@ function publicFile(f) {
     title: f.title,
     version: f.version || '',
     date: f.date,
+    hidden: !!f.hidden,
     size: f.size,
     sizeLabel: formatSize(f.size),
     notes: f.notes || '',
@@ -139,12 +140,13 @@ function publicFile(f) {
 function catalog() {
   const allFiles = db.files.map(publicFile);
   const files = allFiles.filter((f) => !f.demo);
+  const visible = files.filter((f) => !f.hidden);
   // allBrands carries the whole taxonomy (for the admin), brands only what has files.
   const allBrands = db.brands
     .slice()
     .sort((a, b) => (a.order || 0) - (b.order || 0))
     .map((b) => {
-      const mine = files.filter((f) => f.brand === b.id);
+      const mine = visible.filter((f) => f.brand === b.id);
       const fileModels = [...new Set(mine.map((f) => f.model).filter(Boolean))];
       return {
         id: b.id,
@@ -161,10 +163,10 @@ function catalog() {
     });
   const brands = allBrands.filter((b) => b.count > 0);
   const stats = {
-    files: files.length,
+    files: visible.length,
     brands: brands.length,
     models: allBrands.reduce((sum, b) => sum + b.models.length, 0),
-    downloads: files.reduce((s, f) => s + f.downloads, 0)
+    downloads: visible.reduce((s, f) => s + f.downloads, 0)
   };
   return { brands, allBrands, files, allFiles, stats, site: db.site || {} };
 }
@@ -384,6 +386,27 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // hide / unhide a row: hidden rows leave every listing but keep their page and link
+  if (pathname === '/api/admin/hide' && method === 'POST') {
+    if (!uploadAuthOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 16384) req.destroy(); });
+    req.on('end', () => {
+      let p = null;
+      try { p = JSON.parse(body || '{}'); } catch (_) {}
+      if (!p || !p.id) return sendJSON(res, 400, { ok: false, error: 'معرف الملف مطلوب' });
+      db = readDB();
+      const f = db.files.find((x) => x.id === p.id);
+      if (!f) return sendJSON(res, 404, { ok: false, error: 'الملف غير موجود' });
+      f.hidden = !!p.hidden;
+      if (typeof p.why === 'string') f.hiddenWhy = p.why.slice(0, 120);
+      save();
+      const hiddenCount = db.files.filter((x) => x.hidden).length;
+      return sendJSON(res, 200, { ok: true, id: f.id, hidden: !!f.hidden, hiddenCount });
+    });
+    return;
+  }
+
   // clear impossible dates / junk versions across the catalog
   if (pathname === '/api/admin/fix-dates' && method === 'POST') {
     if (!uploadAuthOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
@@ -550,6 +573,11 @@ const server = http.createServer((req, res) => {
     db = readDB();
     const f = db.files.find((x) => x.id === id);
     if (!f) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('الملف غير موجود'); }
+    if (f.hidden) {
+      const page = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>الملف بيتعاد استضافته · مكتبة سوفتات</title><style>body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#f7f7fb;color:#171b2a;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}.c{background:#fff;border:1px solid #e4e6ef;border-radius:16px;padding:32px;max-width:460px;text-align:center}h1{font-size:20px;margin:0 0 10px}p{color:#5b6172;line-height:1.7;margin:0 0 20px}a{display:inline-block;background:#2a2f9e;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:700}</style></head><body><div class="c"><h1>الملف ده بيتعاد استضافته دلوقتي</h1><p>بننقله لمكان تحميل تاني وهيشتغل تاني قريب. جرّب بعد شوية، أو دوّر على نسخة تانية من نفس الموديل في المكتبة.</p><a href="/">رجوع للمكتبة</a></div></body></html>`;
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(page);
+    }
     f.downloads = (f.downloads || 0) + 1;
     const day = new Date().toISOString().slice(0, 10);
     f.daily = f.daily || {};

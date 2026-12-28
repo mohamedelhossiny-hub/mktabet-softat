@@ -351,7 +351,7 @@ function seoRoute(req, res, pathname) {
       canonical: enUrl,
       altAr: arUrl, altEn: enUrl, lang: 'en',
       jsonld: { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Mktabet Softat', alternateName: 'مكتبة سوفتات', url: enUrl, inLanguage: 'en' }
-    }, 'en'));
+    }), 'en');
     return true;
   }
 
@@ -373,7 +373,7 @@ function seoRoute(req, res, pathname) {
       altAr: sAr, altEn: sEn, lang: isEn ? 'en' : 'ar',
       noindex: true,
       jsonld: { '@context': 'https://schema.org', '@type': 'SearchResultsPage', name: 'Search', url: isEn ? sEn : sAr, isPartOf: siteLd() }
-    }, isEn ? 'en' : 'ar'));
+    }), isEn ? 'en' : 'ar');
     return true;
   }
 
@@ -411,7 +411,7 @@ function seoRoute(req, res, pathname) {
           itemListElement: top.map((f, i) => ({ '@type': 'ListItem', position: i + 1, name: f.title, url: SITE_URL + '/f/' + encodeURIComponent(f.id) }))
         }
       }
-    }, isEn ? 'en' : 'ar'));
+    }), isEn ? 'en' : 'ar');
     return true;
   }
 
@@ -448,7 +448,7 @@ function seoRoute(req, res, pathname) {
     }, isSoft
       ? { applicationCategory: 'UtilitiesApplication', operatingSystem: 'Receiver firmware', softwareVersion: f.version || undefined, fileSize: String(f.size || '') + ' bytes' }
       : { encodingFormat: 'application/octet-stream', contentSize: String(f.size || '') + ' bytes' })
-  }, isEn ? 'en' : 'ar'));
+  }), isEn ? 'en' : 'ar');
   return true;
 }
 

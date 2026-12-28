@@ -684,7 +684,7 @@ function viewFile(id) {
   ${adPlaceholder('file-end', '320 × 100')}
   ${adDesk()}
   ${footer()}
-  <div class="dlbar"><div class="in">${f.hidden ? `<button class="btn" disabled>الملف بيتعاد استضافته</button>` : `<button class="btn" id="dlbtn"><svg><use href="#i-download"/></svg> تحميل ${typeAr(f.type)} · ${esc(sizeText(f))}</button>`}</div></div>`;
+  <div class="dlbar"><div class="in">${f.hidden ? `<button class="btn" disabled>الملف بيتعاد استضافته</button>` : `<a class="btn" id="dlbtn" href="${L('/download/' + encodeURIComponent(f.id))}" rel="nofollow"><svg aria-hidden="true"><use href="#i-download"/></svg> تحميل ${typeAr(f.type)} · ${esc(sizeText(f))}</a>`}</div></div>`;
 }
 
 function favButton(f) {
@@ -1224,9 +1224,10 @@ function afterRender(parts) {
     onChip.scrollIntoView({ inline: 'center', block: 'nearest' });
   }
   const dl = $('#dlbtn');
-  if (dl) {
-    const id = parts[1];
-    dl.addEventListener('click', () => startDownload(id, dl));
+  if (dl && dl.tagName === 'A') {
+    dl.addEventListener('click', () => noteDownload(parts[1]));
+  } else if (dl) {
+    dl.addEventListener('click', () => startDownload(parts[1], dl));
   }
   if (parts[0] === 'account') wireAccount();
   if (parts[0] === 'guide') loadGuide(parts[1] || 'channels');
@@ -1298,6 +1299,18 @@ function afterRender(parts) {
     const lo = $('#logout');
     if (lo) lo.addEventListener('click', () => { state.token = ''; sessionStorage.removeItem('sofa_token'); route(); });
   }
+}
+
+/* a download is a normal navigation now: no fetch, no blob, so Android and the
+   in-app browsers hand the file to their own downloader */
+function noteDownload(id) {
+  try {
+    const f = byId(id);
+    const el = $('#dlcount');
+    if (f && el) el.textContent = fmt((f.downloads || 0) + 1);
+    toast('التحميل بدأ');
+    if (state.me) fetch('/api/me/download', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fileId: id }) }).catch(() => {});
+  } catch (_) {}
 }
 
 async function startDownload(id, btn) {

@@ -891,7 +891,7 @@ function route() {
   if (parts.length === 0) { html = viewHome(); }
   else if (parts[0] === 'brands') { html = viewBrands(); nav = 'brands'; }
   else if (parts[0] === 'brand') { html = viewBrand(parts[1], params); nav = 'brands'; }
-  else if (parts[0] === 'file') { html = viewFile(parts[1]); nav = 'file'; }
+  else if (parts[0] === 'file' || parts[0] === 'f') { html = viewFile(parts[1]); nav = 'file'; }
   else if (parts[0] === 'search') { html = viewSearch(); nav = 'search'; }
   else if (parts[0] === 'admin') { html = viewAdmin(); nav = 'admin'; }
   else if (parts[0] === 'account') { html = viewAccount(); }
@@ -916,7 +916,7 @@ function route() {
 function titleFor(parts) {
   const SITE = 'مكتبة سوفتات';
   if (!parts.length) return SITE + ' · سوفت وملفات قنوات الرسيفرات';
-  if (parts[0] === 'file') { const f = byId(parts[1]); return f ? f.title + ' · ' + SITE : SITE; }
+  if (parts[0] === 'file' || parts[0] === 'f') { const f = byId(parts[1]); return f ? f.title + ' · ' + SITE : SITE; }
   if (parts[0] === 'brand') { const b = brandOf(parts[1]); return b.ar + ' · ' + SITE; }
   if (parts[0] === 'brands') return 'كل الماركات · ' + SITE;
   if (parts[0] === 'search') return 'بحث · ' + SITE;
@@ -1107,7 +1107,7 @@ function uploadFile(e) {
   }
   try {
     await loadCatalog();
-    await loadMe();
+    await Promise.race([loadMe().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
   } catch (e) {
     app().innerHTML = '<div class="sempty"><b>مش قادر أحمّل البيانات</b><span>جرّب تحديث الصفحة</span></div>';
     return;

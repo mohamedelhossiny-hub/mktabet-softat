@@ -304,3 +304,28 @@ h1 em{font-style:normal;color:var(--accent)}
 .authtabs button{flex:1;border:0;background:transparent;font-family:Cairo,sans-serif;font-size:13px;font-weight:700;color:var(--dim);padding:8px;cursor:pointer;border-radius:8px}
 .authtabs button.on{color:var(--ink);background:var(--paper)}
 .autherr{color:#C0392B;font-family:Cairo,sans-serif;font-size:12px;min-height:16px}
+
+@media (min-width:1100px){
+  .wrap{max-width:1240px;padding-inline:32px}
+  .mast .wrap{padding-top:14px}
+  .nav{gap:0;padding:9px 0 11px;justify-content:space-between;overflow:visible}
+  .ad-hero__art{min-height:340px}
+  .ad-hero__name{font-size:74px}
+  .ad-hero__support{font-size:15px;max-width:40ch}
+  .ad-hero__cta{font-size:15px;padding:13px 24px}
+  .search{margin-top:22px;padding:12px 4px}
+  .search span,.search input{font-size:15px}
+  .stats{gap:0;margin-top:18px;padding-top:0;border-top:0}
+  .stat{flex:1;padding:14px 0 4px;border-top:1.5px solid var(--ink)}
+  .stat + .stat{border-inline-start:1px solid var(--rule);padding-inline-start:28px}
+  .stat b{font-size:28px}
+  .stat span{font-size:11px}
+  .sharerow{margin:16px 0 0}
+  .sec{margin-top:34px}
+  .shead h2{font-size:24px}
+  .rows{display:grid;grid-template-columns:1fr 1fr;column-gap:48px;align-items:start}
+  .row{padding:15px 0}
+  .row .rtitle{font-size:15px}
+  .dlbar .in{max-width:1240px}
+  .bidx{grid-template-columns:repeat(4,1fr);gap:0 44px}
+}

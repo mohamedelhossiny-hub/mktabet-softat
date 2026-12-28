@@ -90,9 +90,12 @@ function hijri(date, arabicDigits) {
 }
 const parseDate = (s) => new Date(s + 'T12:00:00Z');
 const shortDate = (s) => {
+  if (!s) return '';
   const d = parseDate(s);
+  if (isNaN(d.getTime())) return '';
   return String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0');
 };
+const sizeText = (f) => (f && f.sizeLabel ? f.sizeLabel : 'حجم غير معروف');
 const typeAr = (t) => (t === 'channels' ? 'ملف قنوات' : t === 'tools' ? 'برامج' : 'سوفت');
 const brandOf = (id) => (state.allBrands || state.brands).find((b) => b.id === id) || state.brands.find((b) => b.id === id) || { id, ar: id, en: id };
 const byId = (id) => state.files.find((f) => f.id === id) || (state.hidden || []).find((f) => f.id === id);
@@ -145,10 +148,16 @@ function fileRow(f, i) {
     <span class="idx">${String(i + 1).padStart(2, '0')}</span>
     <span class="body">
       <span class="rtitle">${esc(f.title)}</span>
-      <span class="meta"><span class="type${f.type === 'channels' ? ' ch' : f.type === 'tools' ? ' tl' : ''}">${typeAr(f.type)}</span><b>${esc(b.ar)}</b><i class="dot"></i>${esc(f.model)}${attrText(f) ? '<i class="dot"></i>' + esc(attrText(f)) : ''}<i class="dot"></i>${esc(f.sizeLabel)}<i class="dot"></i><span dir="ltr">${shortDate(f.date)}</span></span>
+      <span class="meta"><span class="type${f.type === 'channels' ? ' ch' : f.type === 'tools' ? ' tl' : ''}">${typeAr(f.type)}</span><b>${esc(b.ar)}</b>${metaBits([f.model, attrText(f), sizeText(f), shortDate(f.date)])}</span>
     </span>
     <span class="dl"><b>${compactParts(f.downloads).num}</b> <i>${compactParts(f.downloads).unit}</i><span>تحميل</span></span>
   </a>`;
+}
+
+function metaBits(parts) {
+  return parts.filter((p) => p !== '' && p != null)
+    .map((p) => `<i class="dot"></i>${/<\d/.test(String(p)) && /^[\d/]+$/.test(String(p)) ? `<span dir="ltr">${esc(p)}</span>` : esc(p)}`)
+    .join('');
 }
 
 const rows = (files) => `<div class="rows">${files.map((f, i) => fileRow(f, i) + (i === 4 && files.length > 6 ? adSlot('320 × 100', 'v2') : '')).join('')}</div>`;
@@ -588,7 +597,7 @@ function viewFile(id) {
   <div class="metagrid">
     <div><span>الإصدار</span><b dir="ltr">${esc(f.version || '—')}</b></div>
     <div><span>تاريخ الإصدار</span><b class="ar">${f.date ? esc(dFmt.format(parseDate(f.date))) : '—'}</b>${f.date && hijri(parseDate(f.date)) ? `<em class="hijri ar">· ${esc(hijri(parseDate(f.date)))}</em>` : ''}</div>
-    <div><span>حجم الملف</span><b class="ar">${esc(f.sizeLabel)}</b></div>
+    <div><span>حجم الملف</span><b class="ar">${esc(sizeText(f))}</b></div>
     <div class="fnrow"><span>اسم الملف</span><b class="fnval" dir="ltr">${esc(f.original || f.id)}</b></div>
     <div><span>عدد التحميلات</span><b id="dlcount" dir="ltr">${fmt(f.downloads)}</b></div>
     ${((b.attrs || []).filter((a) => f.attrs && f.attrs[a.key]).map((a) => {
@@ -625,7 +634,7 @@ function viewFile(id) {
     ${rows(similar)}
   </section>
   ${footer()}
-  <div class="dlbar"><div class="in">${f.hidden ? `<button class="btn" disabled>الملف بيتعاد استضافته</button>` : `<button class="btn" id="dlbtn"><svg><use href="#i-download"/></svg> تحميل ${typeAr(f.type)} · ${esc(f.sizeLabel)}</button>`}</div></div>`;
+  <div class="dlbar"><div class="in">${f.hidden ? `<button class="btn" disabled>الملف بيتعاد استضافته</button>` : `<button class="btn" id="dlbtn"><svg><use href="#i-download"/></svg> تحميل ${typeAr(f.type)} · ${esc(sizeText(f))}</button>`}</div></div>`;
 }
 
 function favButton(f) {
@@ -827,7 +836,7 @@ function viewAdmin() {
     <h3>أحدث الملفات</h3>
     ${recent.map((f) => `<div class="adminrow">
       <span class="tagon">${f.type === 'channels' ? 'قنوات' : f.type === 'tools' ? 'برامج' : 'سوفت'}</span>
-      <span class="t"><b>${esc(f.title)}</b><span>${esc(f.model)} · ${esc(f.sizeLabel)} · ${fmt(f.downloads)} تحميل</span></span>
+      <span class="t"><b>${esc(f.title)}</b><span>${esc(f.model)} · ${esc(sizeText(f))} · ${fmt(f.downloads)} تحميل</span></span>
       <button class="btn-mini danger" data-del="${f.id}" aria-label="حذف"><svg style="width:14px;height:14px"><use href="#i-trash"/></svg></button>
     </div>`).join('')}
   </section>

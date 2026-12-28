@@ -667,7 +667,7 @@ function favButton(f) {
 
 
 /* --------------------------- صفحات قانونية ------------------------------ */
-const LEGAL_MAIL = 'mohamedelhossiney5@gmail.com';
+const LEGAL_CONTACT = '<b class="soon">Contact coming soon</b>';
 const legalPage = (title, sub, body) => `<div class="kicker">${sub}</div>
   <h1>${title}</h1>
   <section class="blk legal">${body}</section>`;
@@ -699,7 +699,7 @@ function viewPrivacy() {
     <h2>Changes to this policy</h2>
     <p>We may update this page when our advertising or services change. The last-updated date appears at the top of the page.</p>
     <h2>Contact</h2>
-    <p>For any privacy question or about a file published on the site: <a href="mailto:${LEGAL_MAIL}">${LEGAL_MAIL}</a></p>`);
+    <p>For any privacy question or about a file published on the site: <b class="soon">Contact coming soon</b></p>`);
   return legalPage('سياسة الخصوصية', 'مكتبة سوفتات', `
     <p class="fine">آخر تحديث: 28 ديسمبر 2026</p>
     <h2>من نحن</h2>
@@ -726,18 +726,18 @@ function viewPrivacy() {
     <h2>تعديلات السياسة</h2>
     <p>قد نحدّث هذه الصفحة عند تغيير الإعلانات أو الخدمات، ويظهر تاريخ آخر تحديث في أعلى الصفحة.</p>
     <h2>التواصل</h2>
-    <p>لأي سؤال عن الخصوصية أو عن ملف منشور على الموقع: <a href="mailto:${LEGAL_MAIL}">${LEGAL_MAIL}</a></p>`);
+    <p>لأي سؤال عن الخصوصية أو عن ملف منشور على الموقع: <b class="soon">التواصل قريبًا</b></p>`);
 }
 
 function viewContact() {
   if (isEN()) return legalPage('Contact us', 'Mktabet Softat', `
     <p>Mktabet Softat is an Arabic site that indexes receiver firmware and channel files. To reach us:</p>
     <ul>
-      <li>Email: <a href="mailto:${LEGAL_MAIL}">${LEGAL_MAIL}</a></li>
+      <li>Contact: <b class="soon">Contact coming soon</b></li>
       <li>Reply time: one to three working days.</li>
     </ul>
     <h2>Reporting a file that belongs to you</h2>
-    <p>If you own the rights to a file published on the site and want it removed, email us at the address above and include:</p>
+    <p>If you own the rights to a file published on the site and want it removed, contact us through the line above once it is published and include:</p>
     <ol>
       <li>The file name and the link to its page on the site.</li>
       <li>The name of the rights holder or company.</li>
@@ -745,15 +745,15 @@ function viewContact() {
     </ol>
     <p>We review the request and remove the file or replace the link with an official source shortly after verification.</p>
     <h2>Advertising on the site</h2>
-    <p>For advertising space (banner or sponsorship), email the same address with your business name and the type of ad.</p>`);
+    <p>For advertising space (banner or sponsorship), use the contact line above once it is published and include your business name and the type of ad.</p>`);
   return legalPage('اتصل بنا', 'مكتبة سوفتات', `
     <p>«مكتبة سوفتات» موقع عربي لفهرسة سوفتات الرسيفرات وملفات القنوات. للتواصل معنا:</p>
     <ul>
-      <li>البريد الإلكتروني: <a href="mailto:${LEGAL_MAIL}">${LEGAL_MAIL}</a></li>
+      <li>التواصل: <b class="soon">التواصل قريبًا</b></li>
       <li>مدة الرد: من يوم إلى ثلاثة أيام عمل.</li>
     </ul>
     <h2>للإبلاغ عن ملف يخصك</h2>
-    <p>إذا كنت مالك حقوق ملف منشور على الموقع وتريد إزالته، راسلنا من البريد أعلاه واذكر:</p>
+    <p>إذا كنت مالك حقوق ملف منشور على الموقع وتريد إزالته، راسلنا على وسيلة التواصل أعلاه أول ما تُنشر واذكر:</p>
     <ol>
       <li>اسم الملف ورابط صفحته على الموقع.</li>
       <li>اسم الجهة أو الشركة صاحبة الحق.</li>
@@ -761,7 +761,7 @@ function viewContact() {
     </ol>
     <p>نراجع الطلب ونزيل الملف أو نستبدل الرابط بمصدر رسمي خلال مدة قصيرة من التحقق.</p>
     <h2>للإعلان على الموقع</h2>
-    <p>للاستفسار عن المساحات الإعلانية (بانر أو رعاية) راسلنا على نفس البريد مع اسم النشاط ونوع الإعلان.</p>`);
+    <p>للاستفسار عن المساحات الإعلانية (بانر أو رعاية) راسلنا على وسيلة التواصل أعلاه أول ما تُنشر مع اسم النشاط ونوع الإعلان.</p>`);
 }
 
 function viewAccount() {

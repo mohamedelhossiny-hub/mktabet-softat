@@ -174,6 +174,8 @@ h1 em{font-style:normal;color:var(--accent)}
 
 /* -------------------------------- footer -------------------------------- */
 .foot{margin-top:30px;border-top:1.5px solid var(--ink);padding-top:14px;font-size:11px;color:var(--dim);line-height:1.9}
+.metagrid .fnrow{grid-column:1/-1}
+.metagrid .fnval{font-size:11px;line-height:1.5;word-break:break-all;text-align:right;color:var(--ink2);font-weight:600}
 .foot .fname{font-family:Amiri,serif;font-size:16px;color:var(--ink);font-weight:700}
 .foot .fen{font-family:var(--mono);font-size:9px;letter-spacing:.18em;direction:ltr;display:block;margin-top:1px;color:var(--dim)}
 .foot-links{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0}

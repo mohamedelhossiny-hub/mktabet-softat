@@ -432,7 +432,7 @@ function viewHome() {
     <div class="stat"><b>${compact(s.downloads)}</b><span>تحميل</span></div>
   </div>
 
-  <div class="sharerow">${shareButton(location.origin + location.pathname, 'مكتبة سوفتات · سوفت وملفات قنوات الرسيفرات', 'شارك المكتبة')}</div>
+  <div class="sharerow">${shareButton(location.origin + '/', 'مكتبة سوفتات · سوفت وملفات قنوات الرسيفرات', 'شارك المكتبة')}</div>
 
   ${adSlot('320 × 100', 'v1')}
 
@@ -521,7 +521,7 @@ function viewBrand(id, params) {
   <div class="kicker">الماركة</div>
   <h1>${esc(b.ar)}</h1>
   <p class="deck">${esc(b.en)} · ${all.length} ملف · ${models.length} موديل · ${compact(dl)} تحميل</p>
-  <div class="sharerow">${shareButton(location.origin + location.pathname + '#/brand/' + b.id, 'سوفتات ' + b.ar + ' · مكتبة سوفتات', 'شارك الماركة')}</div>
+  <div class="sharerow">${shareButton(location.origin + '/brand/' + encodeURIComponent(b.id), 'سوفتات ' + b.ar + ' · مكتبة سوفتات', 'شارك الماركة')}</div>
   <div class="modelrow">
     <a class="${!modelFilter ? 'on' : ''}" href="${qurl({ model: '' })}">كل الموديلات</a>
     ${models.map((m) => `<a class="${modelFilter === m ? 'on' : ''}" href="${qurl({ model: m })}">${esc(m)}</a>`).join('')}
@@ -610,7 +610,7 @@ function viewFile(id) {
   <h1 class="ftitle">${esc(f.title.split('·')[0].trim())}</h1>
   ${f.title.includes('·') ? '<div class="vsub">' + esc(f.title.split('·').slice(1).join('·').trim()) + '</div>' : ''}
   <div class="path"><a href="#/brand/${f.brand}">${esc(b.ar)}</a><span class="sep">·</span><a href="#/brand/${f.brand}?model=${encodeURIComponent(f.model)}">${esc(f.model)}</a></div>
-  <div class="sharerow">${shareButton(location.origin + location.pathname + '#/file/' + encodeURIComponent(f.id), f.title + ' · مكتبة سوفتات', 'شارك الملف')}${favButton(f)}</div>
+  <div class="sharerow">${shareButton(location.origin + '/f/' + encodeURIComponent(f.id), f.title + ' · مكتبة سوفتات', 'شارك الملف')}${favButton(f)}</div>
   ${f.type === 'tools' ? '<div class="toolwarn">أداة بتشتغل على الكمبيوتر (ويندوز)، مش بتتحط على الرسيفر.</div>' : ''}
   ${f.hidden ? '<div class="hostnote warn"><b>الملف ده بيتعاد استضافته دلوقتي وهيرجع قريب.</b> اللينك القديم لسه شغال وهيرجّعك لنفس الصفحة.</div>' : f.via === 'mediafire' ? '<div class="hostnote">التحميل مستضاف على ميديافاير</div>' : f.via === 'archive' ? '<div class="hostnote">التحميل مستضاف على أرشيف الإنترنت</div>' : ''}
 
@@ -618,6 +618,7 @@ function viewFile(id) {
     <div><span>الإصدار</span><b dir="ltr">${esc(f.version || '—')}</b></div>
     <div><span>تاريخ الإصدار</span><b class="ar">${f.date ? esc(dFmt.format(parseDate(f.date))) : '—'}</b>${f.date && hijri(parseDate(f.date)) ? `<em class="hijri ar">· ${esc(hijri(parseDate(f.date)))}</em>` : ''}</div>
     <div><span>حجم الملف</span><b class="ar">${esc(f.sizeLabel)}</b></div>
+    <div class="fnrow"><span>اسم الملف</span><b class="fnval" dir="ltr">${esc(f.original || f.id)}</b></div>
     <div><span>عدد التحميلات</span><b id="dlcount" dir="ltr">${fmt(f.downloads)}</b></div>
     ${((b.attrs || []).filter((a) => f.attrs && f.attrs[a.key]).map((a) => {
       const o = (a.options || []).find((x) => x.v === f.attrs[a.key]);

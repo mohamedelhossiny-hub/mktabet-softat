@@ -1,7 +1,7 @@
 /* مكتبة سوفتات — front end (vanilla JS, no build step) */
 'use strict';
 
-const state = { brands: [], files: [], stats: {}, q: '', f: {}, token: sessionStorage.getItem('sofa_token') || '' };
+const state = { brands: [], files: [], stats: {}, q: '', f: {}, token: sessionStorage.getItem('sofa_token') || '', me: null };
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = () => document.getElementById('app');
@@ -276,7 +276,7 @@ function mountAds() { /* الوحدات بقت في iframe معزول، مش م�
 function footer() {
   return `<footer class="foot">
     <span class="fname">مكتبة سوفتات</span><span class="fen">MKTABETSOFTAT</span>
-    <div class="foot-links"><a href="#/brands">الأقسام</a><a href="#/new">أحدث الملفات</a><a href="#/top">الأكثر تحميلًا</a><a href="#/search">بحث</a><a href="#/admin">لوحة التحكم</a></div>
+    <div class="foot-links"><a href="#/brands">الأقسام</a><a href="#/new">أحدث الملفات</a><a href="#/top">الأكثر تحميلًا</a><a href="#/search">بحث</a><a href="#/account">حسابي</a><a href="#/admin">لوحة التحكم</a></div>
     <div>© ${new Date().getFullYear()} مكتبة سوفتات · كل الحقوق محفوظة</div>
     <div class="fine">تقدر تضيف الموقع على شاشة موبايلك من قائمة المتصفح: إضافة إلى الشاشة الرئيسية.</div>
   </footer>`;
@@ -611,7 +611,7 @@ function viewFile(id) {
   <h1 class="ftitle">${esc(f.title.split('·')[0].trim())}</h1>
   ${f.title.includes('·') ? '<div class="vsub">' + esc(f.title.split('·').slice(1).join('·').trim()) + '</div>' : ''}
   <div class="path"><a href="#/brand/${f.brand}">${esc(b.ar)}</a><span class="sep">·</span><a href="#/brand/${f.brand}?model=${encodeURIComponent(f.model)}">${esc(f.model)}</a></div>
-  <div class="sharerow">${shareButton(location.origin + location.pathname + '#/file/' + encodeURIComponent(f.id), f.title + ' · مكتبة سوفتات', 'شارك الملف')}</div>
+  <div class="sharerow">${shareButton(location.origin + location.pathname + '#/file/' + encodeURIComponent(f.id), f.title + ' · مكتبة سوفتات', 'شارك الملف')}${favButton(f)}</div>
   ${f.type === 'tools' ? '<div class="toolwarn">أداة بتشتغل على الكمبيوتر (ويندوز)، مش بتتحط على الرسيفر.</div>' : ''}
   ${f.hidden ? '<div class="hostnote warn"><b>الملف ده بيتعاد استضافته دلوقتي وهيرجع قريب.</b> اللينك القديم لسه شغال وهيرجّعك لنفس الصفحة.</div>' : f.via === 'mediafire' ? '<div class="hostnote">التحميل مستضاف على ميديافاير</div>' : f.via === 'archive' ? '<div class="hostnote">التحميل مستضاف على أرشيف الإنترنت</div>' : ''}
 
@@ -655,6 +655,91 @@ function viewFile(id) {
   </section>
   ${footer()}
   <div class="dlbar"><div class="in">${f.hidden ? `<button class="btn" disabled>الملف بيتعاد استضافته</button>` : `<button class="btn" id="dlbtn"><svg><use href="#i-download"/></svg> تحميل ${typeAr(f.type)} · ${esc(f.sizeLabel)}</button>`}</div></div>`;
+}
+
+function favButton(f) {
+  const on = !!(state.me && (state.me.favorites || []).includes(f.id));
+  const label = state.me ? (on ? 'محفوظ' : 'احفظ') : 'احفظ';
+  return `<button class="sharebtn favbtn${on ? ' on' : ''}" type="button" id="favbtn" data-id="${esc(f.id)}" aria-pressed="${on}"><svg aria-hidden="true"><use href="#i-star"/></svg><span>${label}</span></button>`;
+}
+
+function viewAccount() {
+  const me = state.me;
+  if (!me) {
+    return `${backLink('الرئيسية', '#/')}
+  <div class="kicker">حساب اختياري</div>
+  <h1>حسابك في المكتبة</h1>
+  <p class="deck">التصفح والتحميل شغالين من غير حساب خالص. الحساب بيفيدك لو عايز تحفظ ملفات وتلاقيها بسرعة على أي جهاز.</p>
+  <div class="authcard">
+    <div class="authtabs" id="authtabs"><button type="button" class="on" data-mode="login">دخول</button><button type="button" data-mode="signup">حساب جديد</button></div>
+    <div class="field" id="fname" hidden><label for="auname">الاسم</label><input id="auname" type="text" autocomplete="name"></div>
+    <div class="field"><label for="auemail">الإيميل</label><input id="auemail" type="email" inputmode="email" autocomplete="email" dir="ltr"></div>
+    <div class="field"><label for="aupass">كلمة السر</label><input id="aupass" type="password" autocomplete="current-password" dir="ltr"><span class="hint">8 حروف على الأقل</span></div>
+    <button class="btn" type="button" id="authgo">دخول</button>
+    <div class="autherr" id="autherr" role="alert"></div>
+  </div>
+  ${footer()}`;
+  }
+  const favs = (me.favorites || []).map((id) => byId(id)).filter(Boolean);
+  const dl = (me.downloads || []).map((d) => ({ id: d.id, title: d.title || (byId(d.id) || {}).title || d.id, ts: d.ts }));
+  return `${backLink('الرئيسية', '#/')}
+  <div class="kicker">حسابك</div>
+  <h1>${esc(me.name || me.email)}</h1>
+  <p class="deck">${esc(me.email)} · ${fmt(favs.length)} ملف محفوظ · ${fmt(dl.length)} تحميل في السجل</p>
+  <div class="shead"><h2>الملفات المحفوظة</h2><span>${favs.length} ملف</span></div>
+  ${favs.length ? rows(favs) : '<div class="sempty"><b>مفيش ملفات محفوظة</b><span>افتح أي ملف واضغط «احفظ» وهتلاقيه هنا.</span></div>'}
+  ${dl.length ? `<div class="shead"><h2>آخر التحميلات</h2><span>${dl.length}</span></div>${dl.slice(0, 12).map((d) => `<a class="row" href="#/file/${encodeURIComponent(d.id)}"><b>${esc(d.title)}</b><i>${esc((d.ts || '').slice(0, 10))}</i></a>`).join('')}` : ''}
+  <button class="btn ghost" type="button" id="logoutbtn" style="margin-top:18px">خروج</button>
+  ${footer()}`;
+}
+
+function wireAccount() {
+  const tabs = document.getElementById('authtabs');
+  const go = document.getElementById('authgo');
+  const err = document.getElementById('autherr');
+  const nameField = document.getElementById('fname');
+  let mode = 'login';
+  const say = (t) => { if (err) err.textContent = t || ''; };
+  if (tabs) {
+    tabs.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      mode = b.dataset.mode;
+      tabs.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      if (nameField) nameField.hidden = mode !== 'signup';
+      if (go) go.textContent = mode === 'signup' ? 'اعمل حساب' : 'دخول';
+      say('');
+    }));
+  }
+  if (go) {
+    go.addEventListener('click', async () => {
+      const email = (document.getElementById('auemail') || {}).value || '';
+      const password = (document.getElementById('aupass') || {}).value || '';
+      const name = (document.getElementById('auname') || {}).value || '';
+      go.disabled = true;
+      say('');
+      try {
+        const r = await fetch('/api/auth/' + mode, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, name }) });
+        const d = await r.json();
+        if (d.ok) { state.me = d.user; toast(mode === 'signup' ? 'تم إنشاء الحساب' : 'أهلاً بيك'); route(); }
+        else say(d.error || 'مش قادر أكمل');
+      } catch (_) { say('الاتصال مش تمام، جرّب تاني'); }
+      go.disabled = false;
+    });
+  }
+  const out = document.getElementById('logoutbtn');
+  if (out) out.addEventListener('click', async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    state.me = null;
+    toast('خرجت من الحساب');
+    route();
+  });
+}
+
+async function loadMe() {
+  try {
+    const r = await fetch('/api/me', { cache: 'no-store' });
+    const d = await r.json();
+    state.me = d && d.ok ? d.user : null;
+  } catch (_) { state.me = null; }
 }
 
 function viewSearch() {
@@ -800,6 +885,7 @@ function route() {
   else if (parts[0] === 'file') { html = viewFile(parts[1]); nav = 'file'; }
   else if (parts[0] === 'search') { html = viewSearch(); nav = 'search'; }
   else if (parts[0] === 'admin') { html = viewAdmin(); nav = 'admin'; }
+  else if (parts[0] === 'account') { html = viewAccount(); }
   else if (parts[0] === 'new') { html = viewList('new'); }
   else if (parts[0] === 'top') { html = viewList('top'); }
   else if (parts[0] === 'type' && parts[1] === 'channels') { html = viewList('channels'); }
@@ -827,6 +913,7 @@ function titleFor(parts) {
   if (parts[0] === 'type') return 'ملفات القنوات · ' + SITE;
   if (parts[0] === 'loaders') return 'لودرات · ' + SITE;
   if (parts[0] === 'offline') return 'أوفلاين · ' + SITE;
+  if (parts[0] === 'account') return 'حسابي · ' + SITE;
   return SITE;
 }
 
@@ -844,6 +931,28 @@ function afterRender(parts) {
   if (dl) {
     const id = parts[1];
     dl.addEventListener('click', () => startDownload(id, dl));
+  }
+  if (parts[0] === 'account') wireAccount();
+  const fav = $('#favbtn');
+  if (fav) {
+    fav.addEventListener('click', async () => {
+      if (!state.me) { location.hash = '#/account'; return; }
+      const id = fav.dataset.id;
+      const on = !fav.classList.contains('on');
+      fav.disabled = true;
+      try {
+        const r = await fetch('/api/me/favorite', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fileId: id, on }) });
+        const d = await r.json();
+        if (d.ok) {
+          state.me.favorites = d.favorites;
+          fav.classList.toggle('on', d.on);
+          fav.setAttribute('aria-pressed', String(d.on));
+          fav.querySelector('span').textContent = d.on ? 'محفوظ' : 'احفظ';
+          toast(d.on ? 'اتحفظ في حسابك' : 'اتشال من المحفوظات');
+        } else toast(d.error || 'مش قادر أحفظ');
+      } catch (_) { toast('الاتصال مش تمام'); }
+      fav.disabled = false;
+    });
   }
   const q = $('#q');
   if (q) {
@@ -915,6 +1024,7 @@ async function startDownload(id, btn) {
     const nf = byId(id);
     const el = $('#dlcount');
     if (el && nf) el.textContent = fmt(nf.downloads);
+    if (state.me) fetch('/api/me/download', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fileId: id }) }).catch(() => {});
     toast('بدأ التحميل · ' + (f.sizeLabel || ''));
   } catch (e) {
     toast('التحميل فشل، جرّب تاني');
@@ -984,6 +1094,7 @@ function uploadFile(e) {
   }
   try {
     await loadCatalog();
+    await loadMe();
   } catch (e) {
     app().innerHTML = '<div class="sempty"><b>مش قادر أحمّل البيانات</b><span>جرّب تحديث الصفحة</span></div>';
     return;

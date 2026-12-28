@@ -265,6 +265,106 @@ function serveStatic(req, res, pathname) {
 
 /* ------------------------------- server ---------------------------------- */
 
+
+/* ---------------------------- optional accounts ---------------------------
+   Guest-first by design: every catalogue, brand, file and download route works
+   with no account. Accounts only add saved favourites and a download history. */
+const SESSION_COOKIE = 'sofa_session';
+const SESSION_DAYS = 90;
+
+function cookieGet(req, name) {
+  const raw = req.headers.cookie || '';
+  const m = raw.match(new RegExp('(?:^|; )' + name + '=([^;]+)'));
+  return m ? decodeURIComponent(m[1]) : '';
+}
+
+function sessionSecret() {
+  db = readDB();
+  if (!db.site) db.site = {};
+  if (!db.site.sessionSecret) {
+    db.site.sessionSecret = crypto.randomBytes(32).toString('hex');
+    save();
+  }
+  return db.site.sessionSecret;
+}
+
+function signSession(userId) {
+  const exp = Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000;
+  const payload = Buffer.from(JSON.stringify({ u: userId, exp })).toString('base64url');
+  const mac = crypto.createHmac('sha256', sessionSecret()).update(payload).digest('base64url');
+  return payload + '.' + mac;
+}
+
+function sessionUser(req) {
+  const tok = cookieGet(req, SESSION_COOKIE);
+  const dot = tok.indexOf('.');
+  if (dot < 1) return null;
+  const payload = tok.slice(0, dot);
+  const mac = tok.slice(dot + 1);
+  const want = crypto.createHmac('sha256', sessionSecret()).update(payload).digest('base64url');
+  if (mac.length !== want.length) return null;
+  try {
+    if (!crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(want))) return null;
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!data || !data.u || !data.exp || data.exp < Date.now()) return null;
+    const u = (db.users || []).find((x) => x.id === data.u);
+    return u || null;
+  } catch (_) { return null; }
+}
+
+function setSessionCookie(req, res, userId) {
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+  const secure = proto === 'https' ? '; Secure' : '';
+  res.setHeader('Set-Cookie', SESSION_COOKIE + '=' + encodeURIComponent(signSession(userId)) +
+    '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + (SESSION_DAYS * 24 * 60 * 60) + secure);
+}
+
+function clearSessionCookie(res) {
+  res.setHeader('Set-Cookie', SESSION_COOKIE + '=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
+}
+
+function hashPassword(pw, salt) {
+  const s = salt || crypto.randomBytes(16).toString('hex');
+  return { salt: s, hash: crypto.scryptSync(String(pw), s, 64).toString('hex') };
+}
+
+function passwordMatches(pw, user) {
+  try {
+    const got = Buffer.from(hashPassword(pw, user.salt).hash, 'hex');
+    const want = Buffer.from(user.hash, 'hex');
+    return got.length === want.length && crypto.timingSafeEqual(got, want);
+  } catch (_) { return false; }
+}
+
+function publicUser(u) {
+  return {
+    id: u.id,
+    name: u.name || '',
+    email: u.email,
+    favorites: (u.favorites || []).slice(0, 500),
+    downloads: (u.downloads || []).slice(0, 50),
+    createdAt: u.createdAt || ''
+  };
+}
+
+const authHits = new Map();
+function authLimited(req) {
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
+  const now = Date.now();
+  let rec = authHits.get(ip);
+  if (!rec || now > rec.reset) { rec = { n: 0, reset: now + 15 * 60 * 1000 }; }
+  rec.n += 1;
+  authHits.set(ip, rec);
+  if (authHits.size > 5000) authHits.clear();
+  return rec.n > 30;
+}
+
+function readJSON(req, limit, cb) {
+  let body = '';
+  req.on('data', (c) => { body += c; if (body.length > (limit || 8192)) req.destroy(); });
+  req.on('end', () => { try { cb(JSON.parse(body || '{}')); } catch (_) { cb(null); } });
+}
+
 const server = http.createServer((req, res) => {
   const parsed = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
   const pathname = parsed.pathname;
@@ -272,6 +372,90 @@ const server = http.createServer((req, res) => {
 
   // ---- API -------------------------------------------------------------
   if (pathname === '/api/health') return sendJSON(res, 200, { ok: true });
+
+  // ---- optional accounts (never required to browse or download) ----------
+  if (pathname === '/api/me' && method === 'GET') {
+    db = readDB();
+    const u = sessionUser(req);
+    return sendJSON(res, 200, u ? { ok: true, user: publicUser(u) } : { ok: false });
+  }
+
+  if (pathname === '/api/auth/signup' && method === 'POST') {
+    if (authLimited(req)) return sendJSON(res, 429, { ok: false, error: 'محاولات كتير، استنى شوية وجرب تاني' });
+    return readJSON(req, 4096, (body) => {
+      if (!body) return sendJSON(res, 400, { ok: false, error: 'البيانات مش مقروءة' });
+      const email = String(body.email || '').trim().toLowerCase();
+      const name = String(body.name || '').trim().slice(0, 60);
+      const password = String(body.password || '');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return sendJSON(res, 400, { ok: false, error: 'اكتب إيميل صحيح' });
+      if (password.length < 8) return sendJSON(res, 400, { ok: false, error: 'كلمة السر 8 حروف على الأقل' });
+      db = readDB();
+      if (!db.users) db.users = [];
+      if (db.users.some((u) => u.email === email)) return sendJSON(res, 409, { ok: false, error: 'الإيميل ده عنده حساب بالفعل، جرّب تدخل' });
+      const ph = hashPassword(password);
+      const user = {
+        id: 'u-' + crypto.randomBytes(9).toString('hex'),
+        email, name: name || email.split('@')[0],
+        salt: ph.salt, hash: ph.hash,
+        createdAt: new Date().toISOString(),
+        favorites: [], downloads: []
+      };
+      db.users.push(user);
+      save();
+      setSessionCookie(req, res, user.id);
+      return sendJSON(res, 200, { ok: true, user: publicUser(user) });
+    });
+  }
+
+  if (pathname === '/api/auth/login' && method === 'POST') {
+    if (authLimited(req)) return sendJSON(res, 429, { ok: false, error: 'محاولات كتير، استنى شوية وجرب تاني' });
+    return readJSON(req, 4096, (body) => {
+      if (!body) return sendJSON(res, 400, { ok: false, error: 'البيانات مش مقروءة' });
+      const email = String(body.email || '').trim().toLowerCase();
+      const password = String(body.password || '');
+      db = readDB();
+      const user = (db.users || []).find((u) => u.email === email);
+      if (!user || !passwordMatches(password, user)) return sendJSON(res, 401, { ok: false, error: 'الإيميل أو كلمة السر غلط' });
+      setSessionCookie(req, res, user.id);
+      return sendJSON(res, 200, { ok: true, user: publicUser(user) });
+    });
+  }
+
+  if (pathname === '/api/auth/logout' && method === 'POST') {
+    clearSessionCookie(res);
+    return sendJSON(res, 200, { ok: true });
+  }
+
+  if (pathname === '/api/me/favorite' && method === 'POST') {
+    return readJSON(req, 4096, (body) => {
+      db = readDB();
+      const u = sessionUser(req);
+      if (!u) return sendJSON(res, 401, { ok: false, error: 'محتاج تدخل الأول' });
+      const id = String((body && body.fileId) || '');
+      if (!db.files.some((f) => f.id === id)) return sendJSON(res, 404, { ok: false, error: 'الملف مش موجود' });
+      const on = body && body.on !== undefined ? !!body.on : !(u.favorites || []).includes(id);
+      u.favorites = (u.favorites || []).filter((x) => x !== id);
+      if (on) u.favorites.unshift(id);
+      u.favorites = u.favorites.slice(0, 500);
+      save();
+      return sendJSON(res, 200, { ok: true, on, favorites: u.favorites });
+    });
+  }
+
+  if (pathname === '/api/me/download' && method === 'POST') {
+    return readJSON(req, 4096, (body) => {
+      db = readDB();
+      const u = sessionUser(req);
+      if (!u) return sendJSON(res, 200, { ok: false });
+      const id = String((body && body.fileId) || '');
+      const f = db.files.find((x) => x.id === id);
+      if (!f) return sendJSON(res, 404, { ok: false });
+      u.downloads = [{ id, ts: new Date().toISOString(), title: f.title, brand: f.brand, model: f.model, type: f.type }]
+        .concat((u.downloads || []).filter((x) => x.id !== id)).slice(0, 200);
+      save();
+      return sendJSON(res, 200, { ok: true });
+    });
+  }
 
   if (pathname === '/api/catalog' && method === 'GET') return sendJSON(res, 200, catalog());
 

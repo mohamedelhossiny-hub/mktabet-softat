@@ -284,3 +284,13 @@ h1 em{font-style:normal;color:var(--accent)}
 .installbar__t{flex:1;font-size:12px;font-weight:600;color:var(--ink2);line-height:1.5}
 .installbar__b{flex:none;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font-family:Cairo,sans-serif;font-size:12px;font-weight:800;padding:7px 14px;cursor:pointer}
 .installbar__x{flex:none;border:0;background:transparent;color:var(--dim);font-size:14px;line-height:1;padding:6px;cursor:pointer}
+
+/* -------------------------------- accounts ------------------------------ */
+.favbtn.on{color:var(--accent);border-color:var(--accent)}
+.favbtn svg{color:var(--dim)}
+.favbtn.on svg{color:var(--accent);fill:currentColor}
+.authcard{background:var(--paper2);border:1px solid var(--rule);border-radius:14px;padding:16px;margin:18px 0;display:flex;flex-direction:column;gap:12px}
+.authtabs{display:flex;gap:6px;border-bottom:1px solid var(--rule);padding-bottom:8px}
+.authtabs button{flex:1;border:0;background:transparent;font-family:Cairo,sans-serif;font-size:13px;font-weight:700;color:var(--dim);padding:8px;cursor:pointer;border-radius:8px}
+.authtabs button.on{color:var(--ink);background:var(--paper)}
+.autherr{color:#C0392B;font-family:Cairo,sans-serif;font-size:12px;min-height:16px}

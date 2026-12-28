@@ -679,10 +679,17 @@ function bodyHome(d, isEn) {
      ['/type/tools', isEn ? 'Tools' : 'برامج'], ['/loaders', isEn ? 'Loaders' : 'لودرات'], ['/offline', isEn ? 'Offline' : 'أوفلاين'],
      ['/new', isEn ? 'Newest' : 'أحدث الملفات'], ['/top', isEn ? 'Most downloaded' : 'الأكثر تحميلًا']]
       .map((x) => '<li><a href="' + (isEn ? '/en' + x[0] : x[0]) + '">' + xh(x[1]) + '</a></li>').join('') + '</ul>' +
+    + ('<section class="appblock"><div class="appblock__txt"><h3>' + (isEn ? 'The Mktabet Softat app' : 'تطبيق مكتبة سوفتات') + '</h3>'
+    + '<p>' + (isEn ? 'The same library on your home screen, opening faster than the browser.' : 'نفس المكتبة على شاشة موبايلك، بتفتح أسرع من المتصفح.') + '</p></div>'
+    + '<a class="btn ink appblock__btn" href="/app/mktabetsoftat.apk">' + (isEn ? 'Install the app' : 'ثبّت التطبيق') + '</a>'
+    + '<ol class="appblock__steps"><li>' + (isEn ? 'Download the file.' : 'نزّل الملف.') + '</li>'
+    + '<li>' + (isEn ? 'Allow your browser to install from unknown sources, once.' : 'اسمح للمتصفح بالتثبيت من مصادر غير معروفة، مرة واحدة.') + '</li>'
+    + '<li>' + (isEn ? 'Open the file and install.' : 'افتح الملف وثبّت.') + '</li></ol></section>') +
     '<footer><a href="/privacy">' + (isEn ? 'Privacy' : 'سياسة الخصوصية') + '</a> · <a href="/contact">' + (isEn ? 'Contact' : 'اتصل بنا') + '</a>'
     + ' · <a href="' + (isEn ? '/en/guide/channels' : '/guide/channels') + '">' + (isEn ? 'Install guides' : 'أدلة التركيب') + '</a>'
     + ' · <a href="' + CHANNELS[0] + '" target="_blank" rel="noopener">' + (isEn ? 'Telegram channel' : 'قناة تيليجرام') + '</a>'
     + ' · <a href="' + CHANNELS[1] + '" target="_blank" rel="noopener">' + (isEn ? 'WhatsApp channel' : 'قناة واتساب') + '</a>'
+    + ' · <a href="/app/mktabetsoftat.apk">' + (isEn ? 'Download the app' : 'حمّل التطبيق') + '</a>'
     + ' · <a href="/admin" class="foot-admin">' + (isEn ? 'Admin' : 'الإدارة') + '</a></footer>';
 }
 
@@ -1047,6 +1054,24 @@ function seoRoute(req, res, pathname) {
     }]
   }), isEn ? 'en' : 'ar', bodyFile(d, f, isEn));
   return true;
+}
+
+/* ---------------------------------- app ---------------------------------- */
+// the Android build, served with its own type so the phone downloads it
+const APK_PATH = path.join(PUBLIC, 'app', 'mktabetsoftat.apk');
+function serveApk(req, res) {
+  fs.stat(APK_PATH, (err, st) => {
+    if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('not found'); }
+    res.writeHead(200, {
+      'Content-Type': 'application/vnd.android.package-archive',
+      'Content-Length': st.size,
+      'Content-Disposition': 'attachment; filename="mktabetsoftat.apk"',
+      'Cache-Control': 'public, max-age=3600',
+      'X-Content-Type-Options': 'nosniff'
+    });
+    if (req.method === 'HEAD') return res.end();
+    fs.createReadStream(APK_PATH).pipe(res);
+  });
 }
 
 /* ------------------------------- static ---------------------------------- */
@@ -1970,6 +1995,7 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if ((pathname === '/app/mktabetsoftat.apk' || pathname === '/app/mktabetsoftat-1.1.apk') && (method === 'GET' || method === 'HEAD')) { serveApk(req, res); return true; }
   if (pathname.startsWith('/download/') && method === 'GET') {
     let id = pathname.slice('/download/'.length);
     try { id = decodeURIComponent(id); } catch (_) {}

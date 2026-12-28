@@ -448,7 +448,7 @@ function footer() {
   return `<footer class="foot">
     <span class="fname">مكتبة سوفتات</span><span class="fen">MKTABETSOFTAT</span>
     <div class="foot-chan"><a class="chan-link chan--tg" href="${CH_TG}" target="_blank" rel="noopener"><svg aria-hidden="true" width="15" height="15" style="width:15px;height:15px;display:block;flex:none"><use href="#i-tg"/></svg><span>قناة تيليجرام</span></a><a class="chan-link chan--wa" href="${CH_WA}" target="_blank" rel="noopener"><svg aria-hidden="true" width="15" height="15" style="width:15px;height:15px;display:block;flex:none"><use href="#i-wa"/></svg><span>قناة واتساب</span></a></div>
-    <div class="foot-links"><a href="${L('/brands')}">الأقسام</a><a href="${L('/new')}">أحدث الملفات</a><a href="${L('/top')}">الأكثر تحميلًا</a><a href="${L('/search')}">بحث</a><a href="${L('/account')}">حسابي</a><a href="${L('/guide/channels')}">أدلة التركيب</a><a href="${L('/privacy')}">سياسة الخصوصية</a><a href="${L('/contact')}">اتصل بنا</a><a class="foot-admin" href="${L('/admin')}">الإدارة</a></div>
+    <div class="foot-links"><a href="${L('/brands')}">الأقسام</a><a href="${L('/new')}">أحدث الملفات</a><a href="${L('/top')}">الأكثر تحميلًا</a><a href="${L('/search')}">بحث</a><a href="${L('/account')}">حسابي</a><a href="${L('/guide/channels')}">أدلة التركيب</a><a href="${L('/privacy')}">سياسة الخصوصية</a><a href="${L('/contact')}">اتصل بنا</a><a href="/app/mktabetsoftat.apk">حمّل التطبيق</a><a class="foot-admin" href="${L('/admin')}">الإدارة</a></div>
     <div>© ${new Date().getFullYear()} مكتبة سوفتات · كل الحقوق محفوظة</div>
     <div class="fine">تقدر تضيف الموقع على شاشة موبايلك من قائمة المتصفح: إضافة إلى الشاشة الرئيسية.</div>
   </footer>`;
@@ -548,6 +548,7 @@ function viewHome() {
     ${rows(byTop(state.files).slice(0, 5))}
   </section>
 
+  <section class="appblock"><div class="appblock__txt"><h3>${isEN() ? 'The Mktabet Softat app' : 'تطبيق مكتبة سوفتات'}</h3><p>${isEN() ? 'The same library on your home screen, opening faster than the browser.' : 'نفس المكتبة على شاشة موبايلك، بتفتح أسرع من المتصفح.'}</p></div><a class="btn ink appblock__btn" href="/app/mktabetsoftat.apk">${isEN() ? 'Install the app' : 'ثبّت التطبيق'}</a><ol class="appblock__steps"><li>${isEN() ? 'Download the file.' : 'نزّل الملف.'}</li><li>${isEN() ? 'Allow your browser to install from unknown sources, once.' : 'اسمح للمتصفح بالتثبيت من مصادر غير معروفة، مرة واحدة.'}</li><li>${isEN() ? 'Open the file and install.' : 'افتح الملف وثبّت.'}</li></ol></section>
   <section class="blk">
     <h3>الملفات كلها متجرَّبة</h3>
     <p>كل سوفت وكل ملف قنوات بنجرّبه على الجهاز قبل النشر، وبنكتب تاريخ الإصدار وحجم الملف والملاحظات قبل ما تحمّل. لو الملف مش شغال معاك، ابعت لنا الموديل والسوفت الحالي وهنساعدك.</p>

@@ -535,3 +535,11 @@ html[data-theme="dark"] .btn.ghost:hover{background:rgba(124,140,255,.12)}
 .sup-pay{margin:22px 0 0;padding:14px 16px;border:1px solid rgba(138,150,255,.28);border-radius:12px;background:rgba(138,150,255,.06)}
 .sup-pay.soon{color:var(--dim);font-size:14px}
 .foot-admin{opacity:.55}
+
+/* install the app */
+.appblock{display:grid;grid-template-columns:1fr auto;gap:14px 20px;align-items:center;margin:26px 0;padding:20px 22px;border:1px solid rgba(138,150,255,.24);border-radius:16px;background:rgba(138,150,255,.05)}
+.appblock__txt h3{margin:0 0 4px;font-size:18px}
+.appblock__txt p{margin:0;color:var(--dim);font-size:14px;line-height:1.6}
+.appblock__btn{white-space:nowrap}
+.appblock__steps{grid-column:1/-1;margin:0;padding-inline-start:18px;color:var(--dim);font-size:13px;line-height:1.9}
+@media (max-width:600px){.appblock{grid-template-columns:1fr}.appblock__btn{width:100%;justify-content:center}}

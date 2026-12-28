@@ -168,7 +168,26 @@ function catalog() {
     models: allBrands.reduce((sum, b) => sum + b.models.length, 0),
     downloads: visible.reduce((s, f) => s + f.downloads, 0)
   };
-  return { brands, allBrands, files, allFiles, stats, site: db.site || {} };
+  // public site block: never let a stored credential reach the wire
+  const siteSrc = db.site || {};
+  const site = {};
+  for (const [k, v] of Object.entries(siteSrc)) {
+    if (/pass|secret|token|key|credential/i.test(k)) continue;
+    site[k] = v;
+  }
+  return { brands, allBrands, files, allFiles, stats, site };
+}
+
+// drop legacy stored credentials from the data file; auth only uses env vars
+function scrubSecrets() {
+  db = readDB();
+  let changed = false;
+  if (db.site && typeof db.site === 'object') {
+    for (const k of Object.keys(db.site)) {
+      if (/pass|secret|token|key|credential/i.test(k)) { delete db.site[k]; changed = true; }
+    }
+  }
+  if (changed) save();
 }
 
 function authOK(req) {
@@ -609,6 +628,8 @@ const server = http.createServer((req, res) => {
   // ---- static / SPA ----------------------------------------------------
   serveStatic(req, res, pathname);
 });
+
+scrubSecrets();
 
 const taxChanges = mergeTaxonomy();
 if (taxChanges) console.log(`taxonomy merged: ${taxChanges} change(s)`);

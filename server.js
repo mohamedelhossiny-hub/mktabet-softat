@@ -997,10 +997,12 @@ const server = http.createServer((req, res) => {
       for (const it of items) {
         const f = byId.get(String(it && it.id || ''));
         if (!f) { missing++; continue; }
-        const t = String(it.title || '').trim();
-        if (!t || t === f.title) continue;
-        f.title = t.slice(0, 180);
-        changed++;
+        let touched = false;
+        const t = String((it && it.title) || '').trim();
+        if (t && t !== f.title) { f.title = t.slice(0, 180); touched = true; }
+        const o = String((it && it.original) || '').trim();
+        if (o && !f.original) { f.original = o.slice(0, 180); touched = true; }
+        if (touched) changed++;
       }
       if (changed) save();
       return sendJSON(res, 200, { ok: true, changed, missing, total: db.files.length });

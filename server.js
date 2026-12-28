@@ -392,10 +392,7 @@ function seoRoute(req, res, pathname) {
   if (!f || f.demo) { sendPage(res, 404, headBlock({ title: 'الملف غير موجود · ' + SITE_NAME, desc: 'الملف المطلوب مش موجود في مكتبة سوفتات.', canonical: SITE_URL + '/', noindex: true })); return true; }
   const b = brandById(f.brand) || { ar: f.brand, en: f.brand };
   const canonical = SITE_URL + '/f/' + encodeURIComponent(f.id);
-  const modelText = f.model && !/\w-\w/.test(f.model) ? f.model : '';
-  const typeText = f.type === 'channels' ? 'ملف قنوات' : f.type === 'tools' ? 'برنامج' : 'سوفت';
-  const bits = [b.ar, modelText, f.version ? 'إصدار ' + f.version : '', f.date || '', formatSize(f.size)].filter(Boolean).join(' · ');
-  const desc = trimTo((f.notes ? f.notes + ' — ' : '') + 'تحميل ' + typeText + ' ' + bits + ' من مكتبة سوفتات.', 300);
+  const desc = trimTo((f.notes ? f.notes + ' — ' : '') + 'تحميل ' + f.title + ' · ' + formatSize(f.size) + ' · ' + (f.date || '') + ' — مكتبة سوفتات: سوفت وير وملفات قنوات رسيفرات.', 200);
   const isSoft = f.type === 'software';
   sendPage(res, 200, headBlock({
     title: f.title + ' · ' + SITE_NAME,

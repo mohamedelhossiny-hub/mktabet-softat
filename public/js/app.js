@@ -20,9 +20,72 @@ const compactParts = (n) => {
   return { num: String(n), unit: '' };
 };
 const dFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
-// Hijri (Umm al-Qura) computed by the browser every day, never hardcoded
-const hFmt = (() => { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (_) { return null; } })();
-const hijri = (d) => (hFmt ? hFmt.format(d) : '');
+// Umm al-Qura calendar table (CLDR/ICU data), AH 1420-1462.
+// Each row: [hijri year, Julian day number of 1 Muharram, 12 month lengths where 1 = 30 days and 0 = 29 days].
+// Baked in rather than read from Intl because some browsers ship without the islamic-umalqura calendar
+// and silently fall back, which is what showed 19 Rajab 1444 for 28 December 2026.
+const UAQ = [
+  [1420, 2451286, '010010111101'],
+  [1421, 2451641, '001000111101'],
+  [1422, 2451995, '100100011101'],
+  [1423, 2452349, '101010010101'],
+  [1424, 2452703, '101101001010'],
+  [1425, 2453057, '101101011010'],
+  [1426, 2453412, '010101101101'],
+  [1427, 2453767, '001010110110'],
+  [1428, 2454121, '100100111011'],
+  [1429, 2454476, '010010011011'],
+  [1430, 2454830, '011001010101'],
+  [1431, 2455184, '011010101001'],
+  [1432, 2455538, '011101010100'],
+  [1433, 2455892, '101101101010'],
+  [1434, 2456247, '010101101100'],
+  [1435, 2456601, '101010101101'],
+  [1436, 2456956, '010101010101'],
+  [1437, 2457310, '101100101001'],
+  [1438, 2457664, '101110010010'],
+  [1439, 2458018, '101110101001'],
+  [1440, 2458373, '010111010100'],
+  [1441, 2458727, '101011011010'],
+  [1442, 2459082, '010101011010'],
+  [1443, 2459436, '101010101011'],
+  [1444, 2459791, '010110010101'],
+  [1445, 2460145, '011101001001'],
+  [1446, 2460499, '011101100100'],
+  [1447, 2460853, '101110101010'],
+  [1448, 2461208, '010110110101'],
+  [1449, 2461563, '001010110110'],
+  [1450, 2461917, '101001010110'],
+  [1451, 2462271, '111001001101'],
+  [1452, 2462626, '101100100101'],
+  [1453, 2462980, '101101010010'],
+  [1454, 2463334, '101101101010'],
+  [1455, 2463689, '010110101101'],
+  [1456, 2464044, '001010101110'],
+  [1457, 2464398, '100100101111'],
+  [1458, 2464753, '010010010111'],
+  [1459, 2465107, '011001001011'],
+  [1460, 2465461, '011010100101'],
+  [1461, 2465815, '011010101100'],
+  [1462, 2466169, '101011010110']
+];
+const UAQ_MONTHS = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
+const jdn = (y, m, d) => {
+  const a = Math.floor((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3;
+  return d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045;
+};
+function hijri(date) {
+  if (!(date instanceof Date) || isNaN(date.getTime())) return '';
+  const day = jdn(date.getFullYear(), date.getMonth() + 1, date.getDate());
+  let i = -1;
+  for (let k = 0; k < UAQ.length; k++) { if (day >= UAQ[k][1]) i = k; else break; }
+  if (i < 0 || day >= UAQ[UAQ.length - 1][1]) return '';
+  const year = UAQ[i][0];
+  let rem = day - UAQ[i][1], month = 0, mask = UAQ[i][2];
+  while (month < 12) { const len = mask[month] === '1' ? 30 : 29; if (rem < len) break; rem -= len; month++; }
+  if (month >= 12) return '';
+  return (rem + 1) + ' ' + UAQ_MONTHS[month] + ' ' + year;
+}
 const parseDate = (s) => new Date(s + 'T12:00:00Z');
 const shortDate = (s) => {
   const d = parseDate(s);

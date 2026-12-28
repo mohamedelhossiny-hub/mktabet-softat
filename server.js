@@ -219,9 +219,22 @@ function authOK(req) {
 }
 
 // uploads may authenticate with the scoped upload token; nothing else may
+function uploadTokenMatches(token) {
+  if (!token) return false;
+  const stored = (db.site && db.site.uploadTokenHash) || '';
+  if (stored) {
+    const test = crypto.createHash('sha256').update(String(token)).digest('hex');
+    return test === stored;
+  }
+  return Boolean(UPLOAD_TOKEN) && token === UPLOAD_TOKEN;
+}
+
 function uploadAuthOK(req) {
   const token = req.headers['x-admin-token'] || '';
-  return Boolean(token) && (token === ADMIN_PASSWORD || (UPLOAD_TOKEN && token === UPLOAD_TOKEN));
+  if (!token) return false;
+  db = readDB();
+  if (checkAdminPassword(token)) return true;
+  return uploadTokenMatches(token);
 }
 
 /* ------------------------------- static ---------------------------------- */
@@ -271,6 +284,27 @@ const server = http.createServer((req, res) => {
       db = readDB();
       if (checkAdminPassword(pass)) return sendJSON(res, 200, { ok: true, token: pass });
       return sendJSON(res, 401, { ok: false, error: 'كلمة السر غير صحيحة' });
+    });
+    return;
+  }
+
+  // rotate the scoped upload token: hashed in the data file, env value stops working
+  if (pathname === '/api/admin/rotate-upload-token' && method === 'POST') {
+    db = readDB();
+    const hasHash = Boolean(db.site && db.site.uploadTokenHash);
+    const allowed = hasHash ? authOK(req) : uploadAuthOK(req);
+    if (!allowed) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 4096) req.destroy(); });
+    req.on('end', () => {
+      let tok = '';
+      try { tok = String(JSON.parse(body || '{}').token || ''); } catch (_) {}
+      if (tok.length < 16) return sendJSON(res, 400, { ok: false, error: 'توكن قصير' });
+      db = readDB();
+      db.site = db.site || {};
+      db.site.uploadTokenHash = crypto.createHash('sha256').update(tok).digest('hex');
+      save();
+      return sendJSON(res, 200, { ok: true, rotated: true });
     });
     return;
   }

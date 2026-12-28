@@ -222,15 +222,12 @@ h1 em{font-style:normal;color:var(--accent)}
 /* ---------------------------- ad hero (banner) --------------------------- */
 .ad-hero{position:relative;margin:0 0 20px;border-radius:16px;overflow:hidden;color:#FCFBF8;
   display:grid;grid-template-columns:1fr;
-  background:radial-gradient(120% 135% at 30% 34%,#3B4DF5 0%,#2430B8 32%,#141B72 62%,#0A0E28 100%);
-  box-shadow:0 20px 44px -24px rgba(20,27,114,.7)}
-.ad-hero::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(62% 72% at 26% 46%,rgba(90,106,255,.28),transparent 70%)}
+  background:#020C2E;
+  box-shadow:0 20px 44px -24px rgba(3,7,26,.75)}
 .ad-hero__art{position:relative;order:-1;aspect-ratio:900/560;overflow:hidden}
 .ad-hero__art svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;transform:scale(1.05);transform-origin:50% 52%}
+.ad-hero__art .ad-hero__shot{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
 .ad-hero__copy{position:relative;z-index:2;padding:4px 20px 22px;display:flex;flex-direction:column;align-items:flex-start}
-.ad-hero__copy::before{content:"";position:absolute;inset:-8% -12% -8% -8%;pointer-events:none;z-index:-1;
-  background:radial-gradient(78% 88% at 78% 46%,rgba(6,9,34,.62),rgba(6,9,34,.22) 58%,transparent 78%)}
 .ad-hero__wordmark{font-family:Cairo,sans-serif;direction:ltr;text-align:left;font-size:9.5px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:rgba(252,251,248,.66)}
 .ad-hero__name{font-family:Amiri,serif;font-weight:700;font-size:clamp(36px,10.8vw,64px);line-height:1.12;letter-spacing:0;margin:2px 0 0;color:#FCFBF8;
   display:flex;align-items:baseline;gap:.16em;flex-wrap:wrap}

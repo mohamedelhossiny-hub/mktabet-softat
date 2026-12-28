@@ -1314,7 +1314,58 @@ const server = http.createServer((req, res) => {
     const d = readDB();
     const f = d.files.find((x) => x.id === id);
     if (!f) return sendJSON(res, 404, { error: 'file not found' });
-    return sendJSON(res, 200, { file: f, brand: d.brands.find((b) => b.id === f.brand) || null });
+    const similar = visibleFiles(d)
+      .filter((x) => x.id !== f.id && (x.brand === f.brand || x.type === f.type))
+      .slice(0, 4);
+    return sendJSON(res, 200, { file: f, brand: d.brands.find((b) => b.id === f.brand) || null, similar });
+  }
+  // ---- server-side search: the client never holds the whole catalog
+  if (pathname === '/api/search' && method === 'GET') {
+    const u = new URL(req.url, 'http://localhost');
+    const q = (u.searchParams.get('q') || '').trim().toLowerCase();
+    const filters = {};
+    u.searchParams.forEach((v, k) => { if (k !== 'q' && v) filters[k] = v; });
+    const d = readDB();
+    const vis = visibleFiles(d);
+    const brandName = (id) => { const b = d.brands.find((x) => x.id === id) || {}; return (b.ar || '') + ' ' + (b.en || ''); };
+    const hay = (f) => [f.title, f.model, f.version, f.notes, f.original, f.type, brandName(f.brand), f.attrs ? Object.values(f.attrs).join(' ') : ''].join(' ').toLowerCase();
+    const out = [];
+    for (const f of vis) {
+      let ok = true;
+      for (const k in filters) {
+        if (k === 'brand') { if (f.brand !== filters[k]) { ok = false; break; } }
+        else if (k === 'type') { if (f.type !== filters[k]) { ok = false; break; } }
+        else if (!(f.attrs && String(f.attrs[k] || '') === filters[k])) { ok = false; break; }
+      }
+      if (!ok) continue;
+      if (q && hay(f).indexOf(q) === -1) continue;
+      out.push(f);
+      if (out.length >= 80) break;
+    }
+    return sendJSON(res, 200, { files: out, total: out.length, capped: out.length >= 80 });
+  }
+  // ---- one list per page: newest, most downloaded, a type, the loaders, offline
+  if (pathname.indexOf('/api/list/') === 0 && method === 'GET') {
+    const kind = pathname.slice('/api/list/'.length).replace(/\/$/, '');
+    const d = readDB();
+    const vis = visibleFiles(d);
+    const byDate = (a, b) => String(b.date || '').localeCompare(String(a.date || ''));
+    const byTop = (a, b) => (b.downloads || 0) - (a.downloads || 0);
+    let files = null;
+    if (kind === 'new') files = vis.slice().sort(byDate).slice(0, 300);
+    else if (kind === 'top') files = vis.slice().sort(byTop).slice(0, 300);
+    else if (kind === 'channels' || kind === 'tools' || kind === 'software') files = vis.filter((f) => f.type === kind).sort(byDate).slice(0, 400);
+    else if (kind === 'loaders') files = vis.filter((f) => /loader|لودر/i.test(String(f.title || '') + ' ' + String(f.model || '') + ' ' + String(f.original || ''))).sort(byDate).slice(0, 400);
+    else if (kind === 'offline') files = vis.filter((f) => /أوفلاين|offline/i.test([f.brand, f.model, f.title, f.notes, f.original].join(' '))).sort(byDate).slice(0, 400);
+    if (!files) return sendJSON(res, 404, { error: 'unknown list' });
+    return sendJSON(res, 200, { kind, files, total: files.length });
+  }
+  // ---- a chipset page's files
+  if (pathname.indexOf('/api/chipset/') === 0 && method === 'GET') {
+    const key = pathname.slice('/api/chipset/'.length).replace(/\/$/, '');
+    const got = chipsetFiles(key);
+    if (!got) return sendJSON(res, 404, { error: 'unknown chipset' });
+    return sendJSON(res, 200, { cfg: { ar: got.cfg.ar, en: got.cfg.en, top: !!got.cfg.top }, files: got.files });
   }
   if (pathname === '/api/support' && method === 'GET') return sendJSON(res, 200, SUPPORT);
   if (pathname === '/api/nilesat' && method === 'GET') return sendJSON(res, 200, { items: NILESAT, site: nilesatSite() });

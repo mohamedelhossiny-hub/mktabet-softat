@@ -155,6 +155,47 @@ async function loadHome() {
   state.counts = data.counts || {};
   state.partial = true;
 }
+async function getJSON(url) {
+  const r = await fetch(url, { cache: 'no-cache' });
+  if (!r.ok) throw new Error('http ' + r.status);
+  return r.json();
+}
+/* every page fetches exactly what it draws: no visitor downloads the catalog */
+async function loadRouteData(parts, params) {
+  const p0 = parts[0] || '';
+  if (!p0 || p0 === 'brands' || p0 === 'support' || p0 === 'privacy' || p0 === 'contact') return true;
+  if (p0 === 'brand') {
+    const d = await getJSON('/api/brand/' + encodeURIComponent(parts[1] || ''));
+    state.files = d.files || [];
+    state.brand = d.brand || null;
+    return true;
+  }
+  if (p0 === 'f' || p0 === 'file') {
+    const d = await getJSON('/api/file/' + encodeURIComponent(parts[1] || ''));
+    state.files = d.file ? [d.file] : [];
+    state.similar = d.similar || [];
+    return true;
+  }
+  if (p0 === 'search') return true;            // the search view fetches per query
+  if (p0 === 'new' || p0 === 'top') {
+    const d = await getJSON('/api/list/' + p0);
+    state.files = d.files || [];
+    return true;
+  }
+  if (p0 === 'type' && parts[1]) {
+    const d = await getJSON('/api/list/' + encodeURIComponent(parts[1]));
+    state.files = d.files || [];
+    return true;
+  }
+  if (p0 === 'loaders' || p0 === 'offline' && !parts[1]) {
+    const d = await getJSON('/api/list/' + p0);
+    state.files = d.files || [];
+    return true;
+  }
+  if (p0 === 'offline' && parts[1]) return true;   // the chipset view fetches its own list
+  if (p0 === 'admin') { await loadCatalog(); return true; }   // admin is the only page that wants it all
+  return true;
+}
 async function loadCatalog() {
   const r = await fetch('/api/catalog', { cache: 'no-store' });
   const data = await r.json();
@@ -657,7 +698,7 @@ function viewFile(id) {
   const f = byId(id);
   if (!f) return `${backLink('الرئيسية', L('/'))}<div class="sempty"><b>الملف مش موجود</b><span>يمكن اتحذف أو اللينك قديم</span></div>`;
   const b = brandOf(f.brand);
-  const similar = state.files.filter((x) => x.id !== f.id && (x.brand === f.brand || x.type === f.type)).slice(0, 4);
+  const similar = state.similar || [];
   const days = Object.keys(f.daily || {}).sort().slice(-7);
   const max = Math.max(1, ...days.map((d) => f.daily[d]));
   const bars = days.map((d) => `<i style="height:${Math.max(6, Math.round((f.daily[d] / max) * 100))}%" title="${f.daily[d]}"></i>`).join('');
@@ -936,12 +977,17 @@ function runSearch() {
   const q = state.q.trim().toLowerCase();
   const keys = Object.keys(state.f || {}).filter((k) => state.f[k]);
   if (!q && !keys.length) { box.innerHTML = `<div class="sempty"><b>ابدأ الكتابة</b><span>مثلًا: كيوماكس H4 أو ملف قنوات</span></div>`; return; }
-  const res = state.files.filter((f) => {
-    for (const k of keys) { if (!(f.attrs && f.attrs[k] === state.f[k])) return false; }
-    if (!q) return true;
-    const b = brandOf(f.brand);
-    return [f.title, f.model, b.ar, b.en, typeAr(f.type), f.version, attrText(f)].join(' ').toLowerCase().includes(q);
-  });
+  const qs = new URLSearchParams();
+  if (q) qs.set('q', state.q.trim());
+  for (const k of keys) qs.set(k, state.f[k]);
+  const token = (runSearch.seq = (runSearch.seq || 0) + 1);
+  fetch('/api/search?' + qs.toString(), { cache: 'no-cache' })
+    .then((r) => (r.ok ? r.json() : { files: [] }))
+    .then((d) => { if (token === runSearch.seq) paintResults(box, d.files || [], q); })
+    .catch(() => {});
+  return;
+}
+function paintResults(box, res, q) {
   const label = q ? esc(state.q) : 'فلاتر';
   if (res.length) {
     box.innerHTML = `<div class="shead" style="margin-top:22px"><h2>${res.length} نتيجة</h2><span>${label}</span></div>` + rows(newest(res));
@@ -1283,21 +1329,15 @@ function mountStickyAd() {
   document.body.classList.add('has-sticky-ad');
 }
 
-function route() {
+async function route() {
   const raw = currentPath();
-  pv(raw.split('?')[0] || '/');
   const [path, qs] = raw.split('?');
   const params = new URLSearchParams(qs || '');
   const parts = path.split('/').filter(Boolean).map((p) => { try { return decodeURIComponent(p); } catch (_) { return p; } });
   if (parts[0] === 'search' && params.get('q')) state.q = params.get('q');
-  const needsAll = !(parts.length === 0 || parts[0] === 'support');
-  if (needsAll && state.partial) {
-    if (!state.catalogLoading) {
-      state.catalogLoading = true;
-      loadCatalog().then(() => { state.partial = false; state.catalogLoading = false; route(); }).catch(() => { state.catalogLoading = false; });
-    }
-    return;
-  }
+  try { await loadRouteData(parts, params); }
+  catch (_) { return; }   // the server already sent this page's HTML; leave it be
+  pv(raw.split('?')[0] || '/');
   window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   let html = '';
   let nav = 'home';
@@ -1581,14 +1621,6 @@ function uploadFile(e) {
   if (typeof wireLang === 'function') wireLang();
   if (typeof applyI18n === 'function') applyI18n(document.body);
   wireInstall();
-  if (state.partial) {
-    state.catalogLoading = true;
-    loadCatalog().then(() => {
-      state.partial = false;
-      state.catalogLoading = false;
-      route();
-    }).catch(() => { state.catalogLoading = false; });
-  }
   wireShare();
   mountPopunder();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

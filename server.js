@@ -378,24 +378,6 @@ const server = http.createServer((req, res) => {
   // ---- API -------------------------------------------------------------
   if (pathname === '/api/health') return sendJSON(res, 200, { ok: true });
 
-  // one-time credential bootstrap: only works while no admin password hash exists,
-  // so it is inert the moment a password is set. Generates the password and the
-  // scoped upload token server-side and returns them exactly once.
-  if (pathname === '/api/admin/bootstrap' && method === 'POST') {
-    db = readDB();
-    if (db.site && String(db.site.adminPasswordHash || '').startsWith('scrypt$')) {
-      return sendJSON(res, 409, { ok: false, error: 'already bootstrapped' });
-    }
-    const pw = crypto.randomBytes(18).toString('base64url');
-    const tok = crypto.randomBytes(24).toString('hex');
-    db.site = db.site || {};
-    db.site.adminPasswordHash = hashAdminPassword(pw);
-    db.site.uploadTokenHash = crypto.createHash('sha256').update(tok).digest('hex');
-    if (!db.site.sessionSecret) db.site.sessionSecret = crypto.randomBytes(32).toString('hex');
-    save();
-    return sendJSON(res, 200, { ok: true, password: pw, uploadToken: tok });
-  }
-
   // ---- optional accounts (never required to browse or download) ----------
   if (pathname === '/api/me' && method === 'GET') {
     db = readDB();

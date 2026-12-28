@@ -133,7 +133,8 @@ function publicFile(f) {
     featured: !!f.featured,
     demo: !!f.demo,
     href: f.href || '',
-    via: f.via || ''
+    via: f.via || '',
+    original: f.original || ''
   };
 }
 

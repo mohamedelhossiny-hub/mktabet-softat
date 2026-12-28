@@ -346,9 +346,9 @@ h1 em{font-style:normal;color:var(--accent)}
 .ad--ph[data-ad-size^="728"] .ad__box{min-height:90px}
 .ad--sticky{display:none}
 @media (max-width:720px){
-  .ad--sticky{display:block;position:fixed;left:0;right:0;bottom:0;z-index:70;margin:0;border-radius:12px 12px 0 0;border-left:0;border-right:0;border-bottom:0;box-shadow:0 -6px 24px rgba(0,0,0,.35)}
+  .ad--sticky{display:block;position:fixed;left:0;right:0;bottom:var(--tabs-h);z-index:70;margin:0;border-radius:12px 12px 0 0;border-left:0;border-right:0;border-bottom:0;box-shadow:0 -6px 24px rgba(0,0,0,.35)}
   .ad--sticky .ad__label{padding:5px 12px 4px;font-size:8.5px}
   .ad--sticky .ad__box{min-height:50px;margin:6px 8px 8px}
   .ad--sticky .ad__close{position:absolute;top:2px;left:8px;width:22px;height:22px;border:0;background:transparent;color:var(--dim);font-size:16px;line-height:1;cursor:pointer}
-  body.has-sticky-ad{padding-bottom:92px}
+  body.has-sticky-ad main{padding-bottom:calc(var(--tabs-h) + 120px)}
 }

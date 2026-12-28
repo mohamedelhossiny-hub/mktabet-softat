@@ -277,7 +277,12 @@ const server = http.createServer((req, res) => {
 
   // rotate the admin password: authenticated with the current one, stored hashed
   if (pathname === '/api/admin/rotate-password' && method === 'POST') {
-    if (!authOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
+    // bootstrap: while no hash is stored yet, the scoped upload token may set the
+    // first one (recovery path). Once a hash exists, only the admin password rotates it.
+    db = readDB();
+    const hasHash = Boolean(db.site && String(db.site.adminPasswordHash || '').startsWith('scrypt$'));
+    const allowed = hasHash ? authOK(req) : uploadAuthOK(req);
+    if (!allowed) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
     let body = '';
     req.on('data', (c) => { body += c; if (body.length > 4096) req.destroy(); });
     req.on('end', () => {

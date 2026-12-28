@@ -314,6 +314,11 @@ function sitemapXml() {
     out.push('<url><loc>' + xh(loc) + '</loc>' + (lastmod ? '<lastmod>' + xh(lastmod) + '</lastmod>' : '') + (cf ? '<changefreq>' + cf + '</changefreq>' : '') + (pr ? '<priority>' + pr + '</priority>' : '') + '</url>');
   };
   push(SITE_URL + '/', newest, 'daily', '1.0');
+  const hubMod = newest;
+  for (const hp of ['/brands', '/type/channels', '/type/tools', '/loaders', '/offline', '/new', '/top']) {
+    push(SITE_URL + hp, hubMod, 'daily', '0.7');
+    push(SITE_URL + '/en' + hp, hubMod, 'daily', '0.5');
+  }
   push(SITE_URL + '/privacy', '', 'monthly', '0.3');
   push(SITE_URL + '/contact', '', 'monthly', '0.3');
   push(SITE_URL + '/en/privacy', '', 'monthly', '0.3');
@@ -334,7 +339,7 @@ function seoRoute(req, res, pathname) {
   if (isEn) pathname = pathname.slice(3) || '/';
 
   if (pathname === '/robots.txt') {
-    const body = ['User-agent: *', 'Allow: /', 'Disallow: /api/\nDisallow: /s-', 'Disallow: /download/', '', 'Sitemap: ' + SITE_URL + '/sitemap.xml', ''].join('\n');
+    const body = ['User-agent: *', 'Allow: /', 'Disallow: /api/\nDisallow: /s-', 'Disallow: /download/', 'Disallow: /admin', '', 'Sitemap: ' + SITE_URL + '/sitemap.xml', ''].join('\n');
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
     res.end(body);
     return true;
@@ -361,10 +366,73 @@ function seoRoute(req, res, pathname) {
     return true;
   }
 
+  // ---- hub pages: their own head, canonical and OG (they used to inherit the home head)
+  const HUBS = {
+    '/brands': ['كل ماركات الرسيفرات', 'All receiver brands',
+      'كل ماركات الرسيفرات في مكتبة سوفتات مرتبة بالأقسام: إيكولينك، كيوماكس، ستارسات، تايجر وغيرها، مع عدد ملفات كل ماركة.',
+      'Every receiver brand in Mktabet Softat: Echolink, Qmax, StarSat, Tiger and more, with the number of files for each brand.'],
+    '/type/channels': ['ملفات قنوات الرسيفرات', 'Receiver channel files',
+      'ملفات قنوات جاهزة للرسيفرات مرتبة بالموديل: نايل سات وعرب سات، مع تاريخ الإصدار والحجم وطريقة التركيب.',
+      'Ready-made channel files for satellite receivers sorted by model, with release date, size and install steps.'],
+    '/type/tools': ['برامج ولانشرات الرسيفرات', 'Tools and loaders',
+      'برامج ولانشرات ولوادرات تحديث الرسيفرات للكمبيوتر، مرتبة بالموديل مع الحجم وتاريخ الإصدار.',
+      'PC tools and loaders for updating satellite receivers, sorted by model with size and release date.'],
+    '/loaders': ['لودرات الرسيفرات', 'Receiver loaders',
+      'لودرات الرسيفرات لتفليش الجهاز من الكمبيوتر، مرتبة بالموديل مع الحجم وتاريخ الإصدار.',
+      'Receiver loaders for flashing from a PC, sorted by model with size and release date.'],
+    '/offline': ['سوفت أوفلاين', 'Offline firmware',
+      'سوفت أوفلاين للرسيفرات — ملفات كاملة تُحمَّل مرة واحدة وتُستخدم بدون إنترنت.',
+      'Offline firmware for receivers: complete files downloaded once and used without a connection.'],
+    '/new': ['أحدث السوفتات', 'Newest files',
+      'أحدث سوفتات وملفات قنوات الرسيفرات المضافة لمكتبة سوفتات، مرتبة من الأجدد مع تاريخ الإصدار والحجم.',
+      'The newest receiver firmware and channel files added to Mktabet Softat, newest first with date and size.'],
+    '/top': ['الأكثر تحميلًا', 'Most downloaded',
+      'أكتر ملفات سوفتات وملفات قنوات اتحمّلت من مكتبة سوفتات، مرتبة بعدد التحميلات.',
+      'The most downloaded firmware and channel files on Mktabet Softat, ranked by downloads.'],
+    '/privacy': ['سياسة الخصوصية', 'Privacy policy',
+      'سياسة الخصوصية في مكتبة سوفتات: البيانات التي نجمعها، الكوكيز، إعلانات الطرف الثالث وحقوق الزائر.',
+      'Mktabet Softat privacy policy: the data we collect, cookies, third-party advertising and visitor rights.'],
+    '/contact': ['تواصل معنا', 'Contact us',
+      'التواصل مع مكتبة سوفتات: الإبلاغ عن ملف يخصك، أو الاستفسار عن المساحات الإعلانية.',
+      'Contact Mktabet Softat: report a file you own, or ask about advertising space.']
+  };
+  if (HUBS[pathname]) {
+    const h = HUBS[pathname];
+    const arUrl = SITE_URL + pathname, enUrl = SITE_URL + '/en' + pathname;
+    sendPage(res, 200, headBlock({
+      title: (isEn ? h[1] : h[0]) + ' · ' + (isEn ? 'Mktabet Softat' : SITE_NAME),
+      desc: isEn ? h[3] : h[2],
+      canonical: isEn ? enUrl : arUrl,
+      altAr: arUrl, altEn: enUrl, lang: isEn ? 'en' : 'ar',
+      jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: isEn ? h[1] : h[0], url: isEn ? enUrl : arUrl, isPartOf: siteLd() }
+    }), isEn ? 'en' : 'ar');
+    return true;
+  }
+
+  if (pathname === '/admin') {
+    sendPage(res, 200, headBlock({
+      title: 'لوحة التحكم · ' + SITE_NAME, desc: 'لوحة تحكم مكتبة سوفتات.',
+      canonical: SITE_URL + '/admin', altAr: SITE_URL + '/admin', altEn: SITE_URL + '/admin', lang: 'ar', noindex: true
+    }), 'ar');
+    return true;
+  }
+
   const mBrand = pathname.match(/^\/brand\/([^/]+)\/?$/);
   const mFile = pathname.match(/^\/f\/([^/]+)\/?$/);
   const isSearch = /^\/search\/?$/.test(pathname);
-  if (!mBrand && !mFile && !isSearch) return false;
+  if (!mBrand && !mFile && !isSearch) {
+    // unknown page path: a real 404, not the home page with a 200
+    if (!/\.[a-z0-9]{2,5}$/i.test(pathname) && pathname !== '/account') {
+      const arUrl = SITE_URL + '/';
+      sendPage(res, 404, headBlock({
+        title: (isEn ? 'Page not found · ' : 'الصفحة غير موجودة · ') + (isEn ? 'Mktabet Softat' : SITE_NAME),
+        desc: isEn ? 'This page does not exist on Mktabet Softat.' : 'الصفحة دي مش موجودة في مكتبة سوفتات.',
+        canonical: arUrl, altAr: arUrl, altEn: SITE_URL + '/en/', lang: isEn ? 'en' : 'ar', noindex: true
+      }), isEn ? 'en' : 'ar');
+      return true;
+    }
+    return false;
+  }
 
   const d = readDB();
 
@@ -387,6 +455,11 @@ function seoRoute(req, res, pathname) {
     const slug = decodeURIComponent(mBrand[1]);
     const b = d.brands.find((x) => String(x.id).toLowerCase() === slug.toLowerCase());
     if (!b) { sendPage(res, 404, headBlock({ title: 'الصفحة غير موجودة · ' + SITE_NAME, desc: 'الماركة دي مش موجودة في مكتبة سوفتات.', canonical: SITE_URL + '/', noindex: true })); return true; }
+    if (slug !== b.id) {
+      res.writeHead(301, { Location: (isEn ? '/en' : '') + '/brand/' + encodeURIComponent(b.id) });
+      res.end();
+      return true;
+    }
     const mine = d.files.filter((f) => f.brand === b.id && !f.demo && !f.hidden);
     const arUrl = SITE_URL + '/brand/' + encodeURIComponent(b.id);
     const enUrl = SITE_URL + '/en/brand/' + encodeURIComponent(b.id);

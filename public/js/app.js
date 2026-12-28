@@ -1003,7 +1003,8 @@ function currentPath() {
   const hsh = location.hash.replace(/^#/, '');
   if (hsh) return hsh;
   const p = (location.pathname.replace(/^\/en(?=\/|$)/, '').replace(/\/+$/, '')) || '/';
-  if (/^\/(brand|f)\/[^/]+$/.test(p) || p === '/search' || p === '/privacy' || p === '/contact') return p + location.search;
+  const STATIC_ROUTES = ['/brands', '/search', '/new', '/top', '/type/channels', '/type/tools', '/loaders', '/offline', '/privacy', '/contact', '/account', '/admin'];
+  if (/^\/(brand|f)\/[^/]+$/.test(p) || STATIC_ROUTES.indexOf(p) !== -1) return p + location.search;
   return '/';
 }
 

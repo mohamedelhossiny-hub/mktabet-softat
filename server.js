@@ -981,6 +981,20 @@ const server = http.createServer((req, res) => {
     return sendJSON(res, 200, { ok: true, deleted: n, freedBytes: freed });
   }
 
+  // storage report: how much the volume holds and how much is left
+  if (pathname === '/api/admin/storage' && method === 'GET') {
+    if (!uploadAuthOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
+    let bytes = 0, files = 0;
+    try {
+      for (const name of fs.readdirSync(UPLOADS)) {
+        try { const st = fs.statSync(path.join(UPLOADS, name)); if (st.isFile()) { bytes += st.size; files += 1; } } catch (_) {}
+      }
+    } catch (_) {}
+    let free = null, total = null;
+    try { const sf = fs.statfsSync(DATA); free = sf.bavail * sf.bsize; total = sf.blocks * sf.bsize; } catch (_) {}
+    return sendJSON(res, 200, { ok: true, uploadFiles: files, uploadBytes: bytes, freeBytes: free, totalBytes: total });
+  }
+
   // bulk retitle: up to 500 rows per call, one save
   if (pathname === '/api/admin/retitle' && method === 'POST') {
     if (!uploadAuthOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });

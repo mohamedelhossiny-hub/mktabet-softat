@@ -7,6 +7,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = () => document.getElementById('app');
 
 /* ------------------------------- helpers -------------------------------- */
+const CH_TG = 'https://t.me/MaktabetSoftat';
+const CH_WA = 'https://whatsapp.com/channel/0029VbDMV7U96H4KPjAc8m09';
 const langPrefix = () => (typeof SOFA_LANG !== 'undefined' && SOFA_LANG === 'en' ? '/en' : '');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');
@@ -242,7 +244,7 @@ function pageUrl() {
 }
 
 function shareMenuHtml(url, title) {
-  const u = encodeURIComponent(url), t = encodeURIComponent(title);
+  const u = encodeURIComponent(url), t = encodeURIComponent(title + (isEN() ? ' — channel: ' : ' — قناة المكتبة: ') + CH_TG);
   return `<div class="share" data-share-panel hidden>
     <div class="share__box">
       <b class="share__title">شارك الصفحة</b>
@@ -374,6 +376,7 @@ function mountAds() { /* الوحدات بقت في iframe معزول، مش م�
 function footer() {
   return `<footer class="foot">
     <span class="fname">مكتبة سوفتات</span><span class="fen">MKTABETSOFTAT</span>
+    <div class="foot-chan"><a class="chan-link chan--tg" href="${CH_TG}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-tg"/></svg><span>قناة تيليجرام</span></a><a class="chan-link chan--wa" href="${CH_WA}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg><span>قناة واتساب</span></a></div>
     <div class="foot-links"><a href="#/brands">الأقسام</a><a href="#/new">أحدث الملفات</a><a href="#/top">الأكثر تحميلًا</a><a href="#/search">بحث</a><a href="#/account">حسابي</a><a href="#/privacy">سياسة الخصوصية</a><a href="#/contact">اتصل بنا</a><a href="#/admin">لوحة التحكم</a></div>
     <div>© ${new Date().getFullYear()} مكتبة سوفتات · كل الحقوق محفوظة</div>
     <div class="fine">تقدر تضيف الموقع على شاشة موبايلك من قائمة المتصفح: إضافة إلى الشاشة الرئيسية.</div>

@@ -23,6 +23,8 @@ var EN = {
   'واتساب': 'WhatsApp',
   'فيسبوك': 'Facebook',
   'تيليجرام': 'Telegram',
+  'قناة تيليجرام': 'Telegram channel',
+  'قناة واتساب': 'WhatsApp channel',
   'انسخ اللينك': 'Copy link',
   'إلغاء': 'Cancel',
   'شارك': 'Share',

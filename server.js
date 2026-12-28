@@ -251,6 +251,11 @@ const SITE_URL = (process.env.SITE_URL || 'https://mktabetsoftat-production.up.r
 const SITE_NAME = 'مكتبة سوفتات';
 const SITE_TAGLINE = 'سوفت وملفات قنوات الرسيفرات';
 const OG_IMAGE = SITE_URL + '/og.png';
+const CHANNELS = ['https://t.me/MaktabetSoftat', 'https://whatsapp.com/channel/0029VbDMV7U96H4KPjAc8m09'];
+function orgLd() {
+  return { '@type': 'Organization', name: SITE_NAME, alternateName: 'MktabetSoftat',
+    url: SITE_URL + '/', logo: SITE_URL + '/icons/icon-192.png', sameAs: CHANNELS };
+}
 let __indexTpl = null;
 function indexTemplate() {
   if (__indexTpl == null) __indexTpl = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
@@ -296,7 +301,7 @@ function sendPage(res, status, head, lang, body) {
 }
 
 function siteLd() {
-  return { '@type': 'WebSite', name: SITE_NAME, alternateName: 'MktabetSoftat', url: SITE_URL + '/', inLanguage: 'ar' };
+  return { '@type': 'WebSite', name: SITE_NAME, alternateName: 'MktabetSoftat', url: SITE_URL + '/', inLanguage: 'ar', publisher: orgLd() };
 }
 
 let __smCache = { at: 0, xml: '' };
@@ -364,7 +369,9 @@ function bodyHome(d, isEn) {
      ['/type/tools', isEn ? 'Tools' : 'برامج'], ['/loaders', isEn ? 'Loaders' : 'لودرات'], ['/offline', isEn ? 'Offline' : 'أوفلاين'],
      ['/new', isEn ? 'Newest' : 'أحدث الملفات'], ['/top', isEn ? 'Most downloaded' : 'الأكثر تحميلًا']]
       .map((x) => '<li><a href="' + (isEn ? '/en' + x[0] : x[0]) + '">' + xh(x[1]) + '</a></li>').join('') + '</ul>' +
-    '<footer><a href="/privacy">' + (isEn ? 'Privacy' : 'سياسة الخصوصية') + '</a> · <a href="/contact">' + (isEn ? 'Contact' : 'اتصل بنا') + '</a></footer>';
+    '<footer><a href="/privacy">' + (isEn ? 'Privacy' : 'سياسة الخصوصية') + '</a> · <a href="/contact">' + (isEn ? 'Contact' : 'اتصل بنا') + '</a>'
+    + ' · <a href="' + CHANNELS[0] + '" target="_blank" rel="noopener">' + (isEn ? 'Telegram channel' : 'قناة تيليجرام') + '</a>'
+    + ' · <a href="' + CHANNELS[1] + '" target="_blank" rel="noopener">' + (isEn ? 'WhatsApp channel' : 'قناة واتساب') + '</a></footer>';
 }
 
 function bodyBrand(d, b, isEn) {
@@ -460,7 +467,7 @@ function seoRoute(req, res, pathname) {
         desc: 'Mktabet Softat: the latest firmware and channel files for Echolink, Qmax, StarSat, Tiger and other satellite receivers, sorted by brand and model with release date, size and a download guide.',
         canonical: enUrl,
         altAr: arUrl, altEn: enUrl, lang: 'en',
-        jsonld: { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Mktabet Softat', alternateName: 'مكتبة سوفتات', url: enUrl, inLanguage: 'en' }
+        jsonld: { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Mktabet Softat', alternateName: 'مكتبة سوفتات', url: enUrl, inLanguage: 'en', publisher: orgLd() }
       }), 'en', bodyHome(readDB(), true));
     } else {
       sendPage(res, 200, headBlock({
@@ -630,7 +637,7 @@ function seoRoute(req, res, pathname) {
       datePublished: f.date || undefined,
       dateModified: f.date || undefined,
       isPartOf: siteLd(),
-      publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL + '/' },
+      publisher: orgLd(),
       about: { '@type': 'Brand', name: b.ar, alternateName: b.en || undefined }
     }, isSoft
       ? { applicationCategory: 'UtilitiesApplication', operatingSystem: 'Receiver firmware', softwareVersion: f.version || undefined, fileSize: String(f.size || '') + ' bytes' }

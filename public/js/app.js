@@ -74,7 +74,8 @@ const jdn = (y, m, d) => {
   const a = Math.floor((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3;
   return d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045;
 };
-function hijri(date) {
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+function hijri(date, arabicDigits) {
   if (!(date instanceof Date) || isNaN(date.getTime())) return '';
   const day = jdn(date.getFullYear(), date.getMonth() + 1, date.getDate());
   let i = -1;
@@ -84,7 +85,8 @@ function hijri(date) {
   let rem = day - UAQ[i][1], month = 0, mask = UAQ[i][2];
   while (month < 12) { const len = mask[month] === '1' ? 30 : 29; if (rem < len) break; rem -= len; month++; }
   if (month >= 12) return '';
-  return (rem + 1) + ' ' + UAQ_MONTHS[month] + ' ' + year;
+  const out = (rem + 1) + ' ' + UAQ_MONTHS[month] + ' ' + year;
+  return arabicDigits ? out.replace(/\d/g, (c) => AR_DIGITS[+c]) : out;
 }
 const parseDate = (s) => new Date(s + 'T12:00:00Z');
 const shortDate = (s) => {
@@ -1165,7 +1167,7 @@ function uploadFile(e) {
   if (md) {
     const now = new Date();
     const g = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
-    const h = hijri(now);
+    const h = hijri(now, true);
     md.innerHTML = `<span>${g}</span>${h ? `<span class="hijri">${h}</span>` : ''}`;
   }
   try {

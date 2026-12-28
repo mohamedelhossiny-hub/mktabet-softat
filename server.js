@@ -1280,6 +1280,42 @@ const server = http.createServer((req, res) => {
     if (!authOK(req)) return sendJSON(res, 401, { ok: false });
     return sendJSON(res, 200, missedSummary());
   }
+  // ---- fast first paint: the home payload is the newest files and the counts, nothing else
+  if (pathname === '/api/home' && method === 'GET') {
+    const d = readDB();
+    const vis = visibleFiles(d);
+    const byDate = vis.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    const byTop = vis.slice().sort((a, b) => (b.downloads || 0) - (a.downloads || 0));
+    const seen = new Set();
+    const files = [];
+    for (const f of byDate.slice(0, 40).concat(byTop.slice(0, 20))) {
+      if (seen.has(f.id)) continue;
+      seen.add(f.id);
+      files.push(f);
+    }
+    const counts = {};
+    for (const f of vis) counts[f.brand] = (counts[f.brand] || 0) + 1;
+    const stats = { files: vis.length, brands: Object.keys(counts).length, downloads: vis.reduce((n, f) => n + (f.downloads || 0), 0) };
+    const brands = d.brands.filter((b) => counts[b.id]).map((b) => Object.assign({}, b, { count: counts[b.id] }));
+    return sendJSON(res, 200, { files, brands, counts, stats, total: vis.length });
+  }
+  if (pathname.indexOf('/api/brand/') === 0 && method === 'GET') {
+    let id = pathname.slice('/api/brand/'.length);
+    try { id = decodeURIComponent(id); } catch (_) {}
+    const d = readDB();
+    const b = d.brands.find((x) => x.id === id);
+    if (!b) return sendJSON(res, 404, { error: 'brand not found' });
+    const files = visibleFiles(d).filter((f) => f.brand === id).sort((x, y) => String(y.date || '').localeCompare(String(x.date || '')));
+    return sendJSON(res, 200, { brand: b, files });
+  }
+  if (pathname.indexOf('/api/file/') === 0 && method === 'GET') {
+    let id = pathname.slice('/api/file/'.length);
+    try { id = decodeURIComponent(id); } catch (_) {}
+    const d = readDB();
+    const f = d.files.find((x) => x.id === id);
+    if (!f) return sendJSON(res, 404, { error: 'file not found' });
+    return sendJSON(res, 200, { file: f, brand: d.brands.find((b) => b.id === f.brand) || null });
+  }
   if (pathname === '/api/support' && method === 'GET') return sendJSON(res, 200, SUPPORT);
   if (pathname === '/api/nilesat' && method === 'GET') return sendJSON(res, 200, { items: NILESAT, site: nilesatSite() });
   if (pathname.indexOf('/api/chipset/') === 0 && method === 'GET') {

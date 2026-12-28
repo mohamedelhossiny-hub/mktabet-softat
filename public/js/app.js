@@ -1,7 +1,7 @@
 /* مكتبة سوفتات — front end (vanilla JS, no build step) */
 'use strict';
 
-const state = { brands: [], files: [], stats: {}, q: '', f: {}, token: sessionStorage.getItem('sofa_token') || '', me: null, launchers: {} };
+const state = { brands: [], files: [], stats: {}, q: '', f: {}, token: sessionStorage.getItem('sofa_token') || '', me: null, launchers: {}, partial: false, catalogLoading: false };
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = () => document.getElementById('app');
@@ -145,6 +145,16 @@ function toast(msg) {
 }
 
 /* ------------------------------- data ----------------------------------- */
+/* first paint reads /api/home: newest files + counts, a few KB instead of 4.6 MB */
+async function loadHome() {
+  const r = await fetch('/api/home', { cache: 'no-cache' });
+  const data = await r.json();
+  state.brands = data.brands || [];
+  state.files = data.files || [];
+  state.stats = data.stats || {};
+  state.counts = data.counts || {};
+  state.partial = true;
+}
 async function loadCatalog() {
   const r = await fetch('/api/catalog', { cache: 'no-store' });
   const data = await r.json();
@@ -1280,6 +1290,14 @@ function route() {
   const params = new URLSearchParams(qs || '');
   const parts = path.split('/').filter(Boolean).map((p) => { try { return decodeURIComponent(p); } catch (_) { return p; } });
   if (parts[0] === 'search' && params.get('q')) state.q = params.get('q');
+  const needsAll = !(parts.length === 0 || parts[0] === 'support');
+  if (needsAll && state.partial) {
+    if (!state.catalogLoading) {
+      state.catalogLoading = true;
+      loadCatalog().then(() => { state.partial = false; state.catalogLoading = false; route(); }).catch(() => { state.catalogLoading = false; });
+    }
+    return;
+  }
   window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   let html = '';
   let nav = 'home';
@@ -1540,7 +1558,7 @@ function uploadFile(e) {
     md.innerHTML = `<span>${g}</span>${h ? `<span class="hijri">${h}</span>` : ''}`;
   }
   try {
-    await loadCatalog();
+    await loadHome();
     try { const sr = await fetch('/api/support', { cache: 'no-cache' }); if (sr.ok) state.support = await sr.json(); } catch (_) {}
     await Promise.race([loadMe().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
     try {
@@ -1563,6 +1581,14 @@ function uploadFile(e) {
   if (typeof wireLang === 'function') wireLang();
   if (typeof applyI18n === 'function') applyI18n(document.body);
   wireInstall();
+  if (state.partial) {
+    state.catalogLoading = true;
+    loadCatalog().then(() => {
+      state.partial = false;
+      state.catalogLoading = false;
+      route();
+    }).catch(() => { state.catalogLoading = false; });
+  }
   wireShare();
   mountPopunder();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

@@ -139,6 +139,64 @@ const adSlot = (size, variant) => {
   </aside>`;
 };
 
+
+/* ------------------------------- share ---------------------------------- */
+function pageUrl() {
+  return location.origin + location.pathname + location.search + (location.hash || '');
+}
+
+function shareMenuHtml(url, title) {
+  const u = encodeURIComponent(url), t = encodeURIComponent(title);
+  return `<div class="share" data-share-panel hidden>
+    <div class="share__box">
+      <b class="share__title">شارك الصفحة</b>
+      <a class="share__opt" href="https://wa.me/?text=${t}%20${u}" target="_blank" rel="noopener">واتساب</a>
+      <a class="share__opt" href="https://www.facebook.com/sharer/sharer.php?u=${u}" target="_blank" rel="noopener">فيسبوك</a>
+      <a class="share__opt" href="https://t.me/share/url?url=${u}&text=${t}" target="_blank" rel="noopener">تيليجرام</a>
+      <button class="share__opt" type="button" data-copy="${url}">انسخ اللينك</button>
+      <button class="share__opt share__close" type="button" data-share-close>إلغاء</button>
+    </div>
+  </div>`;
+}
+
+function shareButton(url, title, label) {
+  return `<button class="sharebtn" type="button" data-share data-url="${esc(url)}" data-title="${esc(title)}">
+    <svg aria-hidden="true"><use href="#i-share"/></svg><span>${esc(label || 'شارك')}</span></button>${shareMenuHtml(url, title)}`;
+}
+
+function openShare(btn) {
+  const url = btn.getAttribute('data-url') || pageUrl();
+  const title = btn.getAttribute('data-title') || document.title;
+  if (navigator.share) {
+    navigator.share({ title, url }).catch(() => {});
+    return;
+  }
+  const panel = btn.parentElement.querySelector('[data-share-panel]') || document.querySelector('[data-share-panel]');
+  if (panel) { panel.hidden = false; panel.dataset.owner = url; }
+}
+
+function wireShare() {
+  if (wireShare.done) return;
+  wireShare.done = true;
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest && e.target.closest('[data-share]');
+    if (btn) { e.preventDefault(); openShare(btn); return; }
+    const copy = e.target.closest && e.target.closest('[data-copy]');
+    if (copy) {
+      const val = copy.getAttribute('data-copy');
+      (navigator.clipboard ? navigator.clipboard.writeText(val) : Promise.reject())
+        .then(() => toast('تم نسخ اللينك'))
+        .catch(() => toast('مش قادر أنسخ، حدّد اللينك وانسخه يدوي'));
+      return;
+    }
+    const close = e.target.closest && e.target.closest('[data-share-close]');
+    if (close) { const p = close.closest('[data-share-panel]'); if (p) p.hidden = true; return; }
+    if (!e.target.closest || !e.target.closest('[data-share-panel]')) {
+      document.querySelectorAll('[data-share-panel]').forEach((p) => { p.hidden = true; });
+    }
+  });
+}
+
 function mountPopunder() {
   if (AD.mode !== 'network' || !AD.network.popunder) return;
   if (sessionStorage.getItem('ad_pop') === '1') return;
@@ -876,6 +934,7 @@ function uploadFile(e) {
     bootEl.classList.add('off');
     setTimeout(() => bootEl.remove(), 260);
   }
+  wireShare();
   mountPopunder();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});

@@ -755,7 +755,7 @@ const server = http.createServer((req, res) => {
         type,
         title: (meta.title || '').trim() || `${typeAr} ${brandObj.ar} ${meta.model}`,
         version: (meta.version || '').trim(),
-        date: (meta.date || new Date().toISOString().slice(0, 10)).slice(0, 10),
+        date: (meta.date === '' ? '' : (meta.date || new Date().toISOString().slice(0, 10))).slice(0, 10),
         size,
         notes: (meta.notes || '').trim(),
         downloads: 0,
@@ -979,6 +979,32 @@ const server = http.createServer((req, res) => {
       } catch (_) {}
     }
     return sendJSON(res, 200, { ok: true, deleted: n, freedBytes: freed });
+  }
+
+  // verify stored bytes: md5 + size for a list of row ids
+  if (pathname === '/api/admin/verify-md5' && method === 'POST') {
+    if (!uploadAuthOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 200000) req.destroy(); });
+    req.on('end', () => {
+      let p = null;
+      try { p = JSON.parse(body || '{}'); } catch (_) {}
+      const ids = (p && Array.isArray(p.ids)) ? p.ids.slice(0, 200) : null;
+      if (!ids) return sendJSON(res, 400, { ok: false, error: 'ids مطلوبة' });
+      db = readDB();
+      const out = [];
+      for (const id of ids) {
+        const f = db.files.find((x) => x.id === String(id));
+        if (!f || !f.stored) { out.push({ id, error: 'no-stored-file' }); continue; }
+        const target = path.join(UPLOADS, path.basename(f.stored));
+        try {
+          const buf = fs.readFileSync(target);
+          out.push({ id, bytes: buf.length, md5: crypto.createHash('md5').update(buf).digest('hex') });
+        } catch (e) { out.push({ id, error: 'missing-on-disk' }); }
+      }
+      return sendJSON(res, 200, { ok: true, results: out });
+    });
+    return;
   }
 
   // storage report: how much the volume holds and how much is left

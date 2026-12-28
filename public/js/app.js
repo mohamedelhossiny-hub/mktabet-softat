@@ -20,7 +20,10 @@ const compactParts = (n) => {
   if (n >= 1000) return { num: (n / 1000).toFixed(1).replace('.0', ''), unit: 'ألف' };
   return { num: String(n), unit: '' };
 };
+const isEN = () => typeof SOFA_LANG !== 'undefined' && SOFA_LANG === 'en';
 const dFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
+const dFmtEN = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const dateFmt = (d) => (isEN() ? dFmtEN : dFmt).format(d);
 // Umm al-Qura calendar table (CLDR/ICU data), AH 1420-1462.
 // Each row: [hijri year, Julian day number of 1 Muharram, 12 month lengths where 1 = 30 days and 0 = 29 days].
 // Baked in rather than read from Intl because some browsers ship without the islamic-umalqura calendar
@@ -604,7 +607,7 @@ function viewFile(id) {
 
   <div class="metagrid">
     <div><span>الإصدار</span><b dir="ltr">${esc(f.version || '—')}</b></div>
-    <div><span>تاريخ الإصدار</span><b class="ar">${f.date ? esc(dFmt.format(parseDate(f.date))) : '—'}</b>${f.date && hijri(parseDate(f.date)) ? `<em class="hijri ar">· ${esc(hijri(parseDate(f.date)))}</em>` : ''}</div>
+    <div><span>تاريخ الإصدار</span><b class="ar">${f.date ? esc(dateFmt(parseDate(f.date))) : '—'}</b>${f.date && !isEN() && hijri(parseDate(f.date)) ? `<em class="hijri ar">· ${esc(hijri(parseDate(f.date)))}</em>` : ''}</div>
     <div><span>حجم الملف</span><b class="ar">${esc(sizeText(f))}</b></div>
     <div class="fnrow"><span>اسم الملف</span><b class="fnval" dir="ltr">${esc(f.original || f.id)}</b></div>
     ${(() => { const lid = launcherFor(f); return lid ? `<div class="lrow"><span>اللانشر</span><b><a class="lbtn" href="#/file/${encodeURIComponent(lid)}">تنزيل اللانشر</a></b></div>` : ''; })()}
@@ -1091,8 +1094,9 @@ function uploadFile(e) {
   const md = $('#mastdate');
   if (md) {
     const now = new Date();
-    const g = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
-    const h = hijri(now, true);
+    const en = isEN();
+    const g = new Intl.DateTimeFormat(en ? 'en-GB' : 'ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
+    const h = en ? '' : hijri(now, true);
     md.innerHTML = `<span>${g}</span>${h ? `<span class="hijri">${h}</span>` : ''}`;
   }
   try {

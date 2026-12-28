@@ -1,0 +1,29 @@
+{
+ "tiers": [
+  {
+   "id": "tea",
+   "ar": "كوباية شاي",
+   "en": "A cup of tea",
+   "egp": 10,
+   "line_ar": "أرخص طريقة تسند بيها المكتبة.",
+   "line_en": "The smallest way to keep the library running."
+  },
+  {
+   "id": "coffee",
+   "ar": "كوباية قهوة",
+   "en": "A cup of coffee",
+   "egp": 25,
+   "line_ar": "بتغطي سيرفر المكتبة يوم.",
+   "line_en": "Covers the library's server for a day."
+  },
+  {
+   "id": "cigs",
+   "ar": "علبة سجائر",
+   "en": "A pack of cigarettes",
+   "egp": 50,
+   "line_ar": "بتسند ملفات جديدة تنزل الشهر ده.",
+   "line_en": "Helps new files land this month."
+  }
+ ],
+ "payUrl": ""
+}

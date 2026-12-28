@@ -375,11 +375,29 @@ function mountPopunder() {
 
 function mountAds() { /* الوحدات بقت في iframe معزول، مش محتاجة حقن سكربتات */ }
 
+function viewSupport() {
+  const cfg = state.support || {};
+  const tiers = cfg.tiers || [];
+  const live = Boolean(cfg.payUrl);
+  const card = (t) => `<article class="dl-card sup-card"><h3>${esc(isEN() ? t.en : t.ar)}</h3>`
+    + `<p class="sup-price"><b dir="ltr">${t.egp}</b> ${isEN() ? 'EGP' : 'جنيه'}</p>`
+    + `<p class="dl-meta">${esc(isEN() ? t.line_en : t.line_ar)}</p>`
+    + (live
+      ? `<a class="btn ink" href="${esc(cfg.payUrl)}" target="_blank" rel="noopener">${isEN() ? 'Support with ' : 'ادعم بـ'}${t.egp}${isEN() ? ' EGP' : ' جنيه'}</a>`
+      : '')
+    + '</article>';
+  return `<nav class="crumbs"><a href="${L('/')}">${isEN() ? 'Home' : 'الرئيسية'}</a> · ${isEN() ? 'Support the library' : 'دعم المكتبة'}</nav>`
+    + '<article class="guide support"><h1>' + (isEN() ? 'Keep the library running' : 'ادعم المكتبة') + '</h1>'
+    + `<p class="deck">${isEN() ? 'Every file here is free. If the library saved you a trip or a paid flash, a cup of tea keeps the server and the new files coming.' : 'كل الملفات هنا مجانية. لو المكتبة وفّرت عليك مشوار أو تفليش بفلوس، كوباية شاي بتسند السيرفر وتخلّي ملفات جديدة تنزل.'}</p>`
+    + `<div class="dl-grid sup-grid">${tiers.map(card).join('')}</div>`
+    + (live ? '' : `<p class="sup-pay soon">${isEN() ? 'The support option is being set up. Nothing is charged from this page yet.' : 'خانة الدعم لسه بتتظبط. مفيش أي مبلغ بيتحسب من الصفحة دي لحد دلوقتي.'}</p>`)
+    + '</article>' + footer();
+}
 function footer() {
   return `<footer class="foot">
     <span class="fname">مكتبة سوفتات</span><span class="fen">MKTABETSOFTAT</span>
     <div class="foot-chan"><a class="chan-link chan--tg" href="${CH_TG}" target="_blank" rel="noopener"><svg aria-hidden="true" width="15" height="15" style="width:15px;height:15px;display:block;flex:none"><use href="#i-tg"/></svg><span>قناة تيليجرام</span></a><a class="chan-link chan--wa" href="${CH_WA}" target="_blank" rel="noopener"><svg aria-hidden="true" width="15" height="15" style="width:15px;height:15px;display:block;flex:none"><use href="#i-wa"/></svg><span>قناة واتساب</span></a></div>
-    <div class="foot-links"><a href="${L('/brands')}">الأقسام</a><a href="${L('/new')}">أحدث الملفات</a><a href="${L('/top')}">الأكثر تحميلًا</a><a href="${L('/search')}">بحث</a><a href="${L('/account')}">حسابي</a><a href="${L('/guide/channels')}">أدلة التركيب</a><a href="${L('/privacy')}">سياسة الخصوصية</a><a href="${L('/contact')}">اتصل بنا</a></div>
+    <div class="foot-links"><a href="${L('/brands')}">الأقسام</a><a href="${L('/new')}">أحدث الملفات</a><a href="${L('/top')}">الأكثر تحميلًا</a><a href="${L('/search')}">بحث</a><a href="${L('/account')}">حسابي</a><a href="${L('/guide/channels')}">أدلة التركيب</a><a href="${L('/support')}">دعم المكتبة</a><a href="${L('/privacy')}">سياسة الخصوصية</a><a href="${L('/contact')}">اتصل بنا</a><a class="foot-admin" href="${L('/admin')}">الإدارة</a></div>
     <div>© ${new Date().getFullYear()} مكتبة سوفتات · كل الحقوق محفوظة</div>
     <div class="fine">تقدر تضيف الموقع على شاشة موبايلك من قائمة المتصفح: إضافة إلى الشاشة الرئيسية.</div>
   </footer>`;
@@ -1272,6 +1290,7 @@ function route() {
   else if (parts[0] === 'search') { html = viewSearch(); nav = 'search'; }
   else if (parts[0] === 'admin') { html = viewAdmin(); nav = 'admin'; }
   else if (parts[0] === 'account') { html = viewAccount(); }
+  else if (parts[0] === 'support') { html = viewSupport(); }
   else if (parts[0] === 'privacy') { html = viewPrivacy(); }
   else if (parts[0] === 'contact') { html = viewContact(); }
   else if (parts[0] === 'new') { html = viewList('new'); }
@@ -1522,6 +1541,7 @@ function uploadFile(e) {
   }
   try {
     await loadCatalog();
+    try { const sr = await fetch('/api/support', { cache: 'no-cache' }); if (sr.ok) state.support = await sr.json(); } catch (_) {}
     await Promise.race([loadMe().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]);
     try {
       const lr = await fetch('/data/launchers.json', { cache: 'no-cache' });

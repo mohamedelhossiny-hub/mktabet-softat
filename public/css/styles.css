@@ -523,3 +523,15 @@ html[data-theme="dark"] .btn.ghost:hover{background:rgba(124,140,255,.12)}
 .onsite-files h2{font-size:18px;margin:0 0 8px}
 .dl-alt{margin:8px 0 0;font-size:12px}
 .dl-alt a{color:var(--dim)}
+
+/* support / tip jar */
+.sup-grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.sup-card{text-align:center}
+.sup-card h3{margin:0 0 6px}
+.sup-price{margin:0 0 6px;font-size:26px;font-weight:800;color:var(--ink,#e8ecff)}
+.sup-price b{font-size:30px}
+.sup-card .btn{width:100%;justify-content:center}
+.sup-card .btn[disabled]{opacity:.55;cursor:not-allowed}
+.sup-pay{margin:22px 0 0;padding:14px 16px;border:1px solid rgba(138,150,255,.28);border-radius:12px;background:rgba(138,150,255,.06)}
+.sup-pay.soon{color:var(--dim);font-size:14px}
+.foot-admin{opacity:.55}

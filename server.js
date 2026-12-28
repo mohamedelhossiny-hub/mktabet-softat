@@ -8,6 +8,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const ROOT = __dirname;
 const PUBLIC = path.join(ROOT, 'public');
@@ -84,14 +85,29 @@ const MIME = {
   '.rar': 'application/vnd.rar'
 };
 
+/* text responses go out gzipped: the catalog alone is 4.6 MB raw */
+function wantsGzip(req) {
+  return /\bgzip\b/.test(String((req && req.headers && req.headers['accept-encoding']) || ''));
+}
+function writeMaybeGzip(res, code, body, headers) {
+  const buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body), 'utf8');
+  const h = Object.assign({ Vary: 'Accept-Encoding' }, headers);
+  if (buf.length > 1024 && wantsGzip(res.req)) {
+    const gz = zlib.gzipSync(buf, { level: 6 });
+    h['Content-Encoding'] = 'gzip';
+    h['Content-Length'] = gz.length;
+    res.writeHead(code, h);
+    return res.end(gz);
+  }
+  h['Content-Length'] = buf.length;
+  res.writeHead(code, h);
+  res.end(buf);
+}
 function sendJSON(res, code, obj) {
-  const body = JSON.stringify(obj);
-  res.writeHead(code, {
+  writeMaybeGzip(res, code, JSON.stringify(obj), {
     'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': 'no-store',
-    'Content-Length': Buffer.byteLength(body)
+    'Cache-Control': 'no-store'
   });
-  res.end(body);
 }
 
 function formatSize(bytes) {
@@ -254,6 +270,7 @@ const OG_IMAGE = SITE_URL + '/og.png';
 const GUIDES = require('./content/guides.json');
 const NILESAT = require('./content/nilesat.json');
 const GUIDEFILES = require('./content/guide-files.json');
+const SUPPORT = require('./content/support.json');
 const CHANNELS = ['https://t.me/MaktabetSoftat', 'https://whatsapp.com/channel/0029VbDMV7U96H4KPjAc8m09'];
 function orgLd() {
   return { '@type': 'Organization', name: SITE_NAME, alternateName: 'MktabetSoftat',
@@ -306,8 +323,7 @@ function sendPage(res, status, head, lang, body) {
     html = html.replace(/<header class="mast">[\s\S]*?<\/header>/, (m) => m.replace(/href="\/(?!\/)/g, 'href="/en/'));
     html = html.replace(/<nav class="tabs"[\s\S]*?<\/nav>/, (m) => m.replace(/href="\/(?!\/)/g, 'href="/en/'));
   }
-  res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Length': Buffer.byteLength(html) });
-  res.end(html);
+  writeMaybeGzip(res, status, html, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
 }
 
 
@@ -485,6 +501,33 @@ function nilesatHtml(isEn) {
     + '<p class="guide-next"><a href="' + L('/guide/channels') + '">' + (isEn ? 'How to install a channel file, step by step' : 'طريقة تركيب ملف القنوات خطوة بخطوة') + '</a></p>'
     + '</article>';
 }
+function supportHtml(isEn) {
+  const L = (p) => (isEn ? '/en' : '') + p;
+  const live = Boolean(SUPPORT.payUrl);
+  const card = (t) => '<article class="dl-card sup-card">'
+    + '<h3>' + xh(isEn ? t.en : t.ar) + '</h3>'
+    + '<p class="sup-price"><b dir="ltr">' + t.egp + '</b> ' + (isEn ? 'EGP' : 'جنيه') + '</p>'
+    + '<p class="dl-meta">' + xh(isEn ? t.line_en : t.line_ar) + '</p>'
+    + (live
+      ? '<a class="btn ink" href="' + xh(SUPPORT.payUrl) + '" target="_blank" rel="noopener">' + (isEn ? 'Support with ' : 'ادعم بـ') + t.egp + (isEn ? ' EGP' : ' جنيه') + '</a>'
+      : '')
+    + '</article>';
+  return '<nav class="crumbs"><a href="' + L('/') + '">' + (isEn ? 'Home' : 'الرئيسية') + '</a> · ' + (isEn ? 'Support the library' : 'دعم المكتبة') + '</nav>'
+    + '<article class="guide support">'
+    + '<h1>' + (isEn ? 'Keep the library running' : 'ادعم المكتبة') + '</h1>'
+    + '<p class="deck">' + (isEn
+      ? 'Every file here is free. If the library saved you a trip or a paid flash, a cup of tea keeps the server and the new files coming.'
+      : 'كل الملفات هنا مجانية. لو المكتبة وفّرت عليك مشوار أو تفليش بفلوس، كوباية شاي بتسند السيرفر وتخلّي ملفات جديدة تنزل.') + '</p>'
+    + '<div class="dl-grid sup-grid">' + SUPPORT.tiers.map(card).join('') + '</div>'
+    + (live ? '' : '<p class="sup-pay soon">' + (isEn
+        ? 'The support option is being set up. Nothing is charged from this page yet.'
+        : 'خانة الدعم لسه بتتظبط. مفيش أي مبلغ بيتحسب من الصفحة دي لحد دلوقتي.') + '</p>')
+    + '<section class="guide-rel"><h2>' + (isEn ? 'Other ways to help' : 'طرق تانية تساعد بيها') + '</h2><ul>'
+    + '<li><a href="' + CHANNELS[0] + '" target="_blank" rel="noopener">' + (isEn ? 'Share the Telegram channel' : 'شارك قناة التيليجرام') + '</a></li>'
+    + '<li><a href="' + L('/contact') + '">' + (isEn ? 'Send us a file we are missing' : 'ابعتلنا ملف ناقص') + '</a></li>'
+    + '</ul></section></article>';
+}
+
 function bodyGuide(g, isEn) {
   const L = (p) => (isEn ? '/en' : '') + p;
   const crumb = '<nav class="crumbs"><a href="' + L('/') + '">' + (isEn ? 'Home' : 'الرئيسية') + '</a> · <a href="' + L('/guide/channels') + '">'
@@ -538,6 +581,8 @@ function sitemapXml() {
   }
   push(SITE_URL + '/offline/2507l', '', 'weekly', '0.8');
   push(SITE_URL + '/en/offline/2507l', '', 'weekly', '0.5');
+  push(SITE_URL + '/support', '', 'monthly', '0.6');
+  push(SITE_URL + '/en/support', '', 'monthly', '0.4');
   push(SITE_URL + '/1506', '', 'weekly', '0.9');
   push(SITE_URL + '/en/1506', '', 'weekly', '0.5');
   push(SITE_URL + '/nilesat', '', 'weekly', '0.9');
@@ -590,10 +635,11 @@ function bodyHome(d, isEn) {
      ['/type/tools', isEn ? 'Tools' : 'برامج'], ['/loaders', isEn ? 'Loaders' : 'لودرات'], ['/offline', isEn ? 'Offline' : 'أوفلاين'],
      ['/new', isEn ? 'Newest' : 'أحدث الملفات'], ['/top', isEn ? 'Most downloaded' : 'الأكثر تحميلًا']]
       .map((x) => '<li><a href="' + (isEn ? '/en' + x[0] : x[0]) + '">' + xh(x[1]) + '</a></li>').join('') + '</ul>' +
-    '<footer><a href="/privacy">' + (isEn ? 'Privacy' : 'سياسة الخصوصية') + '</a> · <a href="/contact">' + (isEn ? 'Contact' : 'اتصل بنا') + '</a>'
+    '<footer><a href="' + (isEn ? '/en/support' : '/support') + '">' + (isEn ? 'Support the library' : 'دعم المكتبة') + '</a> · <a href="/privacy">' + (isEn ? 'Privacy' : 'سياسة الخصوصية') + '</a> · <a href="/contact">' + (isEn ? 'Contact' : 'اتصل بنا') + '</a>'
     + ' · <a href="' + (isEn ? '/en/guide/channels' : '/guide/channels') + '">' + (isEn ? 'Install guides' : 'أدلة التركيب') + '</a>'
     + ' · <a href="' + CHANNELS[0] + '" target="_blank" rel="noopener">' + (isEn ? 'Telegram channel' : 'قناة تيليجرام') + '</a>'
-    + ' · <a href="' + CHANNELS[1] + '" target="_blank" rel="noopener">' + (isEn ? 'WhatsApp channel' : 'قناة واتساب') + '</a></footer>';
+    + ' · <a href="' + CHANNELS[1] + '" target="_blank" rel="noopener">' + (isEn ? 'WhatsApp channel' : 'قناة واتساب') + '</a>'
+    + ' · <a href="/admin" class="foot-admin">' + (isEn ? 'Admin' : 'الإدارة') + '</a></footer>';
 }
 
 function bodyBrand(d, b, isEn) {
@@ -767,6 +813,20 @@ function seoRoute(req, res, pathname) {
       altAr: arUrl, altEn: enUrl, lang: isEn ? 'en' : 'ar',
       jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: t, url: isEn ? enUrl : arUrl, inLanguage: isEn ? 'en' : 'ar', isPartOf: siteLd(), publisher: orgLd() }
     }), isEn ? 'en' : 'ar', chipsetHtml(cm[1], isEn));
+    return true;
+  }
+
+  // ---- support / tip jar
+  if (pathname === '/support' || pathname === '/en/support') {
+    const arUrl = SITE_URL + '/support', enUrl = SITE_URL + '/en/support';
+    sendPage(res, 200, headBlock({
+      title: (isEn ? 'Support the library' : 'ادعم المكتبة') + ' · ' + (isEn ? 'Mktabet Softat' : SITE_NAME),
+      desc: isEn ? 'Keep the library running: a cup of tea, a coffee or a pack of cigarettes, 10, 25 or 50 EGP.'
+                  : 'ادعم مكتبة سوفتات: كوباية شاي أو قهوة أو علبة سجائر، ١٠ أو ٢٥ أو ٥٠ جنيه.',
+      canonical: isEn ? enUrl : arUrl,
+      altAr: arUrl, altEn: enUrl, lang: isEn ? 'en' : 'ar',
+      jsonld: { '@context': 'https://schema.org', '@type': 'WebPage', name: isEn ? 'Support the library' : 'دعم المكتبة', url: isEn ? enUrl : arUrl, inLanguage: isEn ? 'en' : 'ar', isPartOf: siteLd(), publisher: orgLd() }
+    }), isEn ? 'en' : 'ar', supportHtml(isEn));
     return true;
   }
 
@@ -956,6 +1016,14 @@ function serveStatic(req, res, pathname) {
     const ext = path.extname(filePath).toLowerCase();
     const type = MIME[ext] || 'application/octet-stream';
     const cache = /\.(woff2|png|svg|jpg)$/.test(ext) ? 'public, max-age=604800' : 'no-cache';
+    const textish = /\.(css|js|json|html|xml|txt|webmanifest)$/.test(ext);
+    if (textish && st.size > 1024 && wantsGzip(req)) {
+      fs.readFile(filePath, (e3, buf) => {
+        if (e3) { res.writeHead(500); return res.end('error'); }
+        writeMaybeGzip(res, 200, buf, { 'Content-Type': type, 'Cache-Control': cache });
+      });
+      return;
+    }
     res.writeHead(200, { 'Content-Type': type, 'Cache-Control': cache, 'Content-Length': st.size });
     fs.createReadStream(filePath).pipe(res);
   });
@@ -1214,6 +1282,7 @@ const server = http.createServer((req, res) => {
     if (!authOK(req)) return sendJSON(res, 401, { ok: false });
     return sendJSON(res, 200, missedSummary());
   }
+  if (pathname === '/api/support' && method === 'GET') return sendJSON(res, 200, SUPPORT);
   if (pathname === '/api/nilesat' && method === 'GET') return sendJSON(res, 200, { items: NILESAT, site: nilesatSite() });
   if (pathname.indexOf('/api/chipset/') === 0 && method === 'GET') {
     const got = chipsetFiles(pathname.slice('/api/chipset/'.length));

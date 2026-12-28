@@ -1071,7 +1071,7 @@ function guideHtml(g) {
   const links = g.links || { models: [], hub: '/type/channels' };
   const fileBlock = `<section class="guide-files"><h2>${isEN() ? 'Files' : 'الملفات'}</h2>`
     + (links.brand ? `<p><a href="${L('/brand/' + encodeURIComponent(links.brand.id))}">${isEN() ? 'All ' + esc(links.brand.en) + ' files' : 'كل ملفات ' + esc(links.brand.ar)} (${links.brand.count})</a></p>` : '')
-    + (links.models && links.models.length ? '<ul>' + links.models.map((m) => `<li><a href="${L('/brand/' + encodeURIComponent(m.brand))}?model=${encodeURIComponent(m.model)}">${esc(m.model)}</a> (${m.n}${isEN() ? ')' : ' ملف)'}</li>`).join('') + '</ul>' : '')
+    + ((g.files || []).length ? '<ul>' + g.files.map((f) => `<li><a href="${L(f.path)}">${esc(f.title)}</a> <span>${esc(f.size)}</span></li>`).join('') + '</ul>' : '')
     + `<p><a href="${L(links.hub)}">${isEN() ? 'All channel files' : 'كل ملفات القنوات'}</a></p></section>`;
   const related = `<section class="guide-rel"><h2>${isEN() ? 'Useful pages' : 'صفحات مفيدة'}</h2><ul>`
     + [['/nilesat', isEN() ? 'Nile Sat channel files' : 'ملفات قنوات نايل سات'],

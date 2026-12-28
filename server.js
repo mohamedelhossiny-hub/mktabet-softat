@@ -253,6 +253,7 @@ const SITE_TAGLINE = 'سوفت وملفات قنوات الرسيفرات';
 const OG_IMAGE = SITE_URL + '/og.png';
 const GUIDES = require('./content/guides.json');
 const NILESAT = require('./content/nilesat.json');
+const GUIDEFILES = require('./content/guide-files.json');
 const CHANNELS = ['https://t.me/MaktabetSoftat', 'https://whatsapp.com/channel/0029VbDMV7U96H4KPjAc8m09'];
 function orgLd() {
   return { '@type': 'Organization', name: SITE_NAME, alternateName: 'MktabetSoftat',
@@ -358,7 +359,10 @@ function guideBlocks(blocks, isEn) {
   }).join('');
 }
 /* صفحات الشيبست: الناس بتدوّر بـ«سوفت أوفلاين 2507L» مش باسم الماركة */
-const CHIPSETS = { '2507l': { needle: '2507l', ar: 'سوفت أوفلاين 2507L', en: '2507L offline firmware' } };
+const CHIPSETS = {
+  '2507l': { needle: '2507l', ar: 'سوفت أوفلاين 2507L', en: '2507L offline firmware', path: '/offline/2507l' },
+  '1506': { needle: '1506', ar: 'سوفت 1506TV و1506HV', en: '1506TV & 1506HV firmware', path: '/1506', top: true }
+};
 
 function chipsetFiles(key) {
   const cfg = CHIPSETS[key];
@@ -383,12 +387,18 @@ function chipsetHtml(key, isEn) {
       + list.map((f) => '<li><a href="' + L('/f/' + encodeURIComponent(f.id)) + '">' + xh(f.title) + '</a>'
           + ' <span>' + xh(f.date || '') + '</span></li>').join('') + '</ul>';
   }).join('');
-  return '<nav class="crumbs"><a href="' + L('/') + '">' + (isEn ? 'Home' : 'الرئيسية') + '</a> · <a href="' + L('/offline') + '">'
-    + (isEn ? 'Offline' : 'أوفلاين') + '</a> · ' + xh(isEn ? got.cfg.en : got.cfg.ar) + '</nav>'
+  const up = got.cfg.top
+    ? '<a href="' + L('/type/software') + '">' + (isEn ? 'Receiver software' : 'سوفت الرسيفرات') + '</a>'
+    : '<a href="' + L('/offline') + '">' + (isEn ? 'Offline' : 'أوفلاين') + '</a>';
+  return '<nav class="crumbs"><a href="' + L('/') + '">' + (isEn ? 'Home' : 'الرئيسية') + '</a> · ' + up + ' · ' + xh(isEn ? got.cfg.en : got.cfg.ar) + '</nav>'
     + '<article class="guide"><h1>' + xh(isEn ? got.cfg.en : got.cfg.ar) + '</h1>'
-    + '<p class="deck">' + (isEn
-      ? 'Every file in the library on the 2507L chipset, newest first. These are full offline files, so the receiver works without a subscription card.'
-      : 'كل ملفات المكتبة اللي على شيبست 2507L، الأحدث الأول. دي ملفات أوفلاين كاملة، يعني الرسيفر بيشتغل من غير كارت اشتراك.') + '</p>'
+    + '<p class="deck">' + (got.cfg.top
+      ? (isEn
+        ? 'Every 1506 family file in the library, grouped by brand: 1506T, 1506G, 1506TV, 1506HV and 1506C. Pick your model and download.'
+        : 'كل ملفات عيلة 1506 اللي في المكتبة، مجموعة بالموديل: 1506T و1506G و1506TV و1506HV و1506C. اختار موديلك ونزّل.')
+      : (isEn
+        ? 'Every file in the library on the 2507L chipset, newest first. These are full offline files, so the receiver works without a subscription card.'
+        : 'كل ملفات المكتبة اللي على شيبست 2507L، الأحدث الأول. دي ملفات أوفلاين كاملة، يعني الرسيفر بيشتغل من غير كارت اشتراك.')) + '</p>'
     + '<p class="nilesat-updated">' + (isEn ? 'Files: ' : 'عدد الملفات: ') + got.files.length + '</p>'
     + rows
     + '<section class="guide-rel"><h2>' + (isEn ? 'Useful pages' : 'صفحات مفيدة') + '</h2><ul>'
@@ -398,6 +408,13 @@ function chipsetHtml(key, isEn) {
     + '</ul></section></article>';
 }
 
+function nilesatOnSite() {
+  const d = readDB();
+  return visibleFiles(d)
+    .filter((f) => f.type === 'channels' && /نايل سات|متحرك|nile/i.test(String(f.title || '') + ' ' + String(f.model || '')))
+    .sort((a, b) => ((b.downloads || 0) - (a.downloads || 0)) || String(b.date || '').localeCompare(String(a.date || '')))
+    .slice(0, 4);
+}
 function nilesatSite() {
   const d = readDB();
   const vis = visibleFiles(d).filter((f) => f.type === 'channels');
@@ -424,13 +441,18 @@ function nilesatHtml(isEn) {
   const singles = NILESAT.filter((x) => x.kind === 'single');
   const bundle = NILESAT.filter((x) => x.kind === 'bundle');
   const site = nilesatSite();
-  const onSite = '<section class="guide-files"><h2>' + (isEn ? 'Channel files on the site' : 'ملفات القنوات على الموقع') + '</h2>'
+  const pick = nilesatOnSite();
+  const onSiteCard = (f) => '<article class="dl-card"><h3>' + xh(f.title) + '</h3>'
+    + '<p class="dl-meta"><b dir="ltr">' + xh(f.sizeLabel || '') + '</b> · <span>' + xh(f.notes || '') + '</span></p>'
+    + '<a class="btn ink" href="/download/' + encodeURIComponent(f.id) + '">' + (isEn ? 'Download from the site' : 'تحميل من الموقع') + '</a>'
+    + '<p class="dl-alt"><a href="' + L('/f/' + encodeURIComponent(f.id)) + '">' + (isEn ? 'File details' : 'تفاصيل الملف') + '</a></p></article>';
+  const onSite = '<section class="onsite-files"><h2>' + (isEn ? 'Download from the site first' : 'نزّل من الموقع الأول') + '</h2>'
     + '<p>' + (isEn
-        ? 'The library already carries ' + site.count + ' channel files, hosted here and downloading directly from the site.'
-        : 'المكتبة فيها ' + site.count + ' ملف قنوات مستضاف على الموقع نفسه، بينزل تحميل مباشر من غير ما تسيب الصفحة.') + '</p>'
-    + '<ul>' + site.models.map((m) => '<li><a href="' + L('/brand/' + encodeURIComponent(m.brand)) + '?model=' + encodeURIComponent(m.model) + '">'
-        + xh(m.model) + '</a> (' + m.n + (isEn ? ')' : ' ملف)') + '</li>').join('') + '</ul>'
-    + '<p><a href="' + L('/type/channels') + '">' + (isEn ? 'All channel files' : 'كل ملفات القنوات') + '</a></p></section>';
+        ? 'Nile Sat channel files kept by the library itself: the download link is on this site, with no waiting page and no ads.'
+        : 'ملفات قنوات نايل سات اللي المكتبة نفسها شايلاها: لينك التحميل على الموقع، من غير صفحة انتظار ولا إعلانات.') + '</p>'
+    + '<div class="dl-grid">' + pick.map(onSiteCard).join('') + '</div>'
+    + '<p class="nilesat-updated">' + (isEn ? 'The library carries ' : 'المكتبة فيها ') + site.count + (isEn ? ' channel files in total. ' : ' ملف قنوات إجمالًا. ')
+    + '<a href="' + L('/type/channels') + '">' + (isEn ? 'Browse all of them' : 'اتفرج على الكل') + '</a></p></section>';
   const steps = '<section class="guide-steps"><h2>' + (isEn ? 'How to install it' : 'طريقة التركيب') + '</h2><ol>'
     + (isEn
       ? '<li>Format a USB stick as FAT32 and put the .bin file at its root, not inside a folder.</li><li>Unplug the receiver, insert the stick, plug it back in.</li><li>From the remote: Menu, then Expansion or USB, then Channel List, pick the file and choose Upgrade.</li><li>Wait 30 seconds to two minutes, then restart the receiver from the remote.</li>'
@@ -445,7 +467,10 @@ function nilesatHtml(isEn) {
       : 'ملف قنوات نايل سات 2026 جاهز للتركيب. اختار الملف المنفرد اللي يناسب جهازك الأول: حجمه صغير، وهو اللي بيحتاجه أغلب الأجهزة.') + '</p>'
     + updated
     + onSite
-    + '<h2>' + (isEn ? 'Single files' : 'الملفات المنفردة') + '</h2>'
+    + '<h2>' + (isEn ? 'Other copies (gofile)' : 'نسخ تانية (gofile)') + '</h2>'
+    + '<p>' + (isEn
+      ? 'Optional: the same Nile Sat package kept on gofile, in case you want a mirror. It opens gofile in a new tab.'
+      : 'اختياري: نفس باكدج نايل سات محفوظ على gofile، لو عايز نسخة تانية. بيفتح gofile في تاب جديد.') + '</p>'
     + '<div class="dl-grid">' + singles.map(card).join('') + '</div>'
     + '<h2>' + (isEn ? 'Full package' : 'الباكدج الكامل') + '</h2>'
     + '<p>' + (isEn
@@ -472,8 +497,8 @@ function bodyGuide(g, isEn) {
   const fileBlock = '<section class="guide-files"><h2>' + (isEn ? 'Files' : 'الملفات') + '</h2>'
     + (links.brand ? '<p><a href="' + L('/brand/' + encodeURIComponent(links.brand.id)) + '">'
         + (isEn ? 'All ' + xh(links.brand.en) + ' files' : 'كل ملفات ' + xh(links.brand.ar)) + ' (' + links.brand.count + ')</a></p>' : '')
-    + (links.models.length ? '<ul>' + links.models.map((m) => '<li><a href="' + L('/brand/' + encodeURIComponent(m.brand))
-        + '?model=' + encodeURIComponent(m.model) + '">' + xh(m.model) + '</a> (' + m.n + (isEn ? ')' : ' ملف)') + '</li>').join('') + '</ul>' : '')
+    + ((GUIDEFILES[g.slug] || []).length ? '<ul>' + GUIDEFILES[g.slug].map((f) => '<li><a href="' + L(f.path) + '">'
+        + xh(f.title) + '</a> <span>' + xh(f.size) + '</span></li>').join('') + '</ul>' : '')
     + '<p><a href="' + L(links.hub) + '">' + (isEn ? 'All channel files' : 'كل ملفات القنوات') + '</a></p></section>';
   const related = '<section class="guide-rel"><h2>' + (isEn ? 'Useful pages' : 'صفحات مفيدة') + '</h2><ul>'
     + [['/nilesat', isEn ? 'Nile Sat channel files' : 'ملفات قنوات نايل سات'],
@@ -513,6 +538,8 @@ function sitemapXml() {
   }
   push(SITE_URL + '/offline/2507l', '', 'weekly', '0.8');
   push(SITE_URL + '/en/offline/2507l', '', 'weekly', '0.5');
+  push(SITE_URL + '/1506', '', 'weekly', '0.9');
+  push(SITE_URL + '/en/1506', '', 'weekly', '0.5');
   push(SITE_URL + '/nilesat', '', 'weekly', '0.9');
   push(SITE_URL + '/en/nilesat', '', 'weekly', '0.6');
   for (const g of GUIDES) {
@@ -725,16 +752,17 @@ function seoRoute(req, res, pathname) {
     return true;
   }
 
-  // ---- chipset pages (سوفت أوفلاين 2507L)
-  const cm = pathname.match(/^(?:\/en)?\/offline\/([a-z0-9]+)\/?$/);
+  // ---- chipset pages (سوفت أوفلاين 2507L) and the /1506 family hub
+  const cm = pathname.match(/^(?:\/en)?\/offline\/([a-z0-9]+)\/?$/) || pathname.match(/^(?:\/en)?\/(1506)\/?$/);
   if (cm && CHIPSETS[cm[1]]) {
     const got = chipsetFiles(cm[1]);
-    const arUrl = SITE_URL + '/offline/' + cm[1], enUrl = SITE_URL + '/en/offline/' + cm[1];
+    const cpath = CHIPSETS[cm[1]].path;
+    const arUrl = SITE_URL + cpath, enUrl = SITE_URL + '/en' + cpath;
     const t = isEn ? got.cfg.en : got.cfg.ar;
     sendPage(res, 200, headBlock({
       title: t + ' · ' + (isEn ? 'Mktabet Softat' : SITE_NAME),
       image: ogImg('page-chipset-' + cm[1]),
-      desc: (isEn ? 'Download 2507L offline firmware for ' : 'تحميل سوفت أوفلاين 2507L لـ') + got.files.length + (isEn ? ' models, newest first.' : ' ملف، الأحدث الأول.'),
+      desc: (isEn ? 'Download ' : 'تحميل ') + got.files.length + (isEn ? ' files: ' : ' ملف: ') + (isEn ? got.cfg.en : got.cfg.ar) + (isEn ? ', grouped by model.' : '، مجموعة بالموديل.'),
       canonical: isEn ? enUrl : arUrl,
       altAr: arUrl, altEn: enUrl, lang: isEn ? 'en' : 'ar',
       jsonld: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: t, url: isEn ? enUrl : arUrl, inLanguage: isEn ? 'en' : 'ar', isPartOf: siteLd(), publisher: orgLd() }
@@ -1195,7 +1223,7 @@ const server = http.createServer((req, res) => {
   }
   if (pathname.indexOf('/api/guide/') === 0 && method === 'GET') {
     const g = GUIDES.find((x) => x.slug === pathname.slice('/api/guide/'.length).replace(/\/$/, ''));
-    if (g) return sendJSON(res, 200, Object.assign({}, g, { links: guideLinks(g) }));
+    if (g) return sendJSON(res, 200, Object.assign({}, g, { links: guideLinks(g), files: GUIDEFILES[g.slug] || [] }));
     return sendJSON(res, 404, { ok: false, error: 'not found' });
   }
 

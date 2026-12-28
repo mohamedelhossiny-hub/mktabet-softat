@@ -420,7 +420,7 @@ function viewHome() {
   <div class="stats">
     <div class="stat"><b>${fmt(s.files)}</b><span>ملف متاح</span></div>
     <div class="stat"><b>${fmt(s.brands)}</b><span>ماركة</span></div>
-    <div class="stat"><b>${compact(s.downloads)}</b><span>تحميل</span></div>
+    <div class="stat"><b>${compact(s.downloads)}</b><span>التحميلات</span></div>
   </div>
 
   <div class="sharerow">${shareButton(location.origin + langPrefix() + '/', 'مكتبة سوفتات · سوفت وملفات قنوات الرسيفرات', 'شارك المكتبة')}</div>

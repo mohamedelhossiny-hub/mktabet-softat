@@ -16,6 +16,7 @@ var EN = {
   'برامج': 'Tools',
   'سوفت': 'Firmware',
   'تحميل': 'Download',
+  'التحميلات': 'Downloads',
   'إعلان': 'Ad',
   'مساحة إعلانية': 'Ad space',
   'شارك الصفحة': 'Share this page',

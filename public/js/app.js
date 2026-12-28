@@ -171,7 +171,7 @@ function metaBits(parts) {
     .join('');
 }
 
-const rows = (files) => `<div class="rows">${files.map((f, i) => fileRow(f, i) + (i === 4 && files.length > 6 ? adSlot('320 × 100', 'v2') : '') + ((i + 1) % 8 === 0 && i + 1 < files.length ? adPlaceholder('feed-' + (i + 1), '320 × 100') : '')).join('')}</div>`;
+const rows = (files) => `<div class="rows">${files.map((f, i) => fileRow(f, i) + (i === 4 && files.length > 6 ? adSlot('320 × 100', 'v2') : '') + ((i + 1) % 8 === 0 && i + 1 < files.length && i < 24 ? adPlaceholder('feed-' + (i + 1), '320 × 100') : '')).join('')}</div>`;
 
 function brandRow(b) {
   return `<a class="brow" href="#/brand/${b.id}"><b>${esc(b.ar)}</b><i>${esc(b.en)}</i><span>${b.count}</span></a>`;

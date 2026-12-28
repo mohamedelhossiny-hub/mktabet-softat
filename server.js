@@ -295,7 +295,12 @@ function headBlock(o) {
 function sendPage(res, status, head, lang, body) {
   let html = indexTemplate().replace(/<!--SEO:HEAD-->[\s\S]*?<!--\/SEO:HEAD-->/, '<!--SEO:HEAD-->\n' + head + '\n<!--/SEO:HEAD-->');
   if (body) html = html.replace('<main id="app" class="wrap"></main>', '<main id="app" class="wrap">' + body + '</main>');
-  if (lang === 'en') html = html.replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">');
+  if (lang === 'en') {
+    html = html.replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">');
+    // the shell's masthead and tab bar keep real paths, prefixed for the English tree
+    html = html.replace(/<header class="mast">[\s\S]*?<\/header>/, (m) => m.replace(/href="\/(?!\/)/g, 'href="/en/'));
+    html = html.replace(/<nav class="tabs"[\s\S]*?<\/nav>/, (m) => m.replace(/href="\/(?!\/)/g, 'href="/en/'));
+  }
   res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Length': Buffer.byteLength(html) });
   res.end(html);
 }

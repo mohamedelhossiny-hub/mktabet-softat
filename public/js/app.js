@@ -10,6 +10,8 @@ const app = () => document.getElementById('app');
 const CH_TG = 'https://t.me/MaktabetSoftat';
 const CH_WA = 'https://whatsapp.com/channel/0029VbDMV7U96H4KPjAc8m09';
 const langPrefix = () => (typeof SOFA_LANG !== 'undefined' && SOFA_LANG === 'en' ? '/en' : '');
+// every internal link is a real path; /en is a prefix, never a hash
+const L = (p) => langPrefix() + (String(p).charAt(0) === '/' ? String(p) : '/' + String(p));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 const compact = (n) => {
@@ -157,7 +159,7 @@ async function loadCatalog() {
 /* ------------------------------- components ----------------------------- */
 function fileRow(f, i) {
   const b = brandOf(f.brand);
-  return `<a class="row" href="#/file/${encodeURIComponent(f.id)}">
+  return `<a class="row" href="${L('/f/' + encodeURIComponent(f.id))}">
     <span class="idx">${String(i + 1).padStart(2, '0')}</span>
     <span class="body">
       <span class="rtitle">${esc(f.title)}</span>
@@ -176,18 +178,18 @@ function metaBits(parts) {
 const rows = (files) => `<div class="rows">${files.map((f, i) => fileRow(f, i) + (i === 4 && files.length > 6 ? adSlot('320 × 100', 'v2') : '') + ((i + 1) % 8 === 0 && i + 1 < files.length && i < 24 ? adPlaceholder('feed-' + (i + 1), '320 × 100') : '')).join('')}</div>`;
 
 function brandRow(b) {
-  return `<a class="brow" href="#/brand/${b.id}"><b>${esc(b.ar)}</b><i>${esc(b.en)}</i><span>${b.count}</span></a>`;
+  return `<a class="brow" href="${L('/brand/' + b.id)}"><b>${esc(b.ar)}</b><i>${esc(b.en)}</i><span>${b.count}</span></a>`;
 }
 
 /* ---------------- إعلانات: نقطة التبديل الوحيدة ---------------- */
 const AD = {
   mode: 'network', // 'house' = كرييتيف المكتبة | 'network' = شبكة إعلانية (أدسترّا)
-  house: { href: '#/new', img: '/img/ad-d1-wide.png', alt: 'مكتبة سوفتات' },
+  house: { href: '/new', img: '/img/ad-d1-wide.png', alt: 'مكتبة سوفتات' },
   variants: {
     v1: { kind: 'img' },
-    v2: { kind: 'text', bg: 'linear-gradient(135deg,#07332f,#0f7a6c)', ink: '#eafff9', accent: '#7ff0d4', title: 'ملفات القنوات جاهزة للتحميل', sub: 'شغّل الفلاشة وابحث تلقائي', href: '#/type/channels', glyph: '📡' },
-    v3: { kind: 'text', bg: 'linear-gradient(135deg,#4a2a05,#a76a12)', ink: '#fff8ec', accent: '#ffd79a', title: 'اللودرات وأدوات الكمبيوتر', sub: 'تفليش الرسيفر من الويندوز', href: '#/loaders', glyph: '🛠' },
-    v4: { kind: 'text', bg: 'linear-gradient(135deg,#141a33,#2f3f6b)', ink: '#eef1ff', accent: '#b9c6ff', title: 'بتدوّر على موديل معيّن؟', sub: 'اكتب الموديل في البحث وهتلاقيه', href: '#/new', glyph: '🔍' }
+    v2: { kind: 'text', bg: 'linear-gradient(135deg,#07332f,#0f7a6c)', ink: '#eafff9', accent: '#7ff0d4', title: 'ملفات القنوات جاهزة للتحميل', sub: 'شغّل الفلاشة وابحث تلقائي', href: '/type/channels', glyph: '📡' },
+    v3: { kind: 'text', bg: 'linear-gradient(135deg,#4a2a05,#a76a12)', ink: '#fff8ec', accent: '#ffd79a', title: 'اللودرات وأدوات الكمبيوتر', sub: 'تفليش الرسيفر من الويندوز', href: '/loaders', glyph: '🛠' },
+    v4: { kind: 'text', bg: 'linear-gradient(135deg,#141a33,#2f3f6b)', ink: '#eef1ff', accent: '#b9c6ff', title: 'بتدوّر على موديل معيّن؟', sub: 'اكتب الموديل في البحث وهتلاقيه', href: '/new', glyph: '🔍' }
   },
   // شبكة أدسترّا: كل وحدة في iframe معزول حتى لا تتصادم المتغيرات بين البنرات
   network: {
@@ -220,8 +222,8 @@ const adSlot = (size, variant) => {
                  srcdoc="${esc(netSnippet(unit))}"></iframe>
        </div>`
     : v.kind === 'img'
-      ? `<a class="ad__slot" href="${AD.house.href}"><img src="${AD.house.img}" alt="${AD.house.alt}" width="1600" height="600" loading="lazy" decoding="async"></a>`
-      : `<a class="ad__slot ad__slot--house" href="${v.href}" style="background:${v.bg};color:${v.ink}">
+      ? `<a class="ad__slot" href="${L(AD.house.href)}"><img src="${AD.house.img}" alt="${AD.house.alt}" width="1600" height="600" loading="lazy" decoding="async"></a>`
+      : `<a class="ad__slot ad__slot--house" href="${L(v.href)}" style="background:${v.bg};color:${v.ink}">
            <span class="ad__glyph" aria-hidden="true">${v.glyph}</span>
            <span class="ad__txt"><b>${v.title}</b><i style="color:${v.accent}">${v.sub}</i></span>
          </a>`;
@@ -377,7 +379,7 @@ function footer() {
   return `<footer class="foot">
     <span class="fname">مكتبة سوفتات</span><span class="fen">MKTABETSOFTAT</span>
     <div class="foot-chan"><a class="chan-link chan--tg" href="${CH_TG}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-tg"/></svg><span>قناة تيليجرام</span></a><a class="chan-link chan--wa" href="${CH_WA}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg><span>قناة واتساب</span></a></div>
-    <div class="foot-links"><a href="#/brands">الأقسام</a><a href="#/new">أحدث الملفات</a><a href="#/top">الأكثر تحميلًا</a><a href="#/search">بحث</a><a href="#/account">حسابي</a><a href="#/privacy">سياسة الخصوصية</a><a href="#/contact">اتصل بنا</a><a href="#/admin">لوحة التحكم</a></div>
+    <div class="foot-links"><a href="${L('/brands')}">الأقسام</a><a href="${L('/new')}">أحدث الملفات</a><a href="${L('/top')}">الأكثر تحميلًا</a><a href="${L('/search')}">بحث</a><a href="${L('/account')}">حسابي</a><a href="${L('/privacy')}">سياسة الخصوصية</a><a href="${L('/contact')}">اتصل بنا</a><a href="${L('/admin')}">لوحة التحكم</a></div>
     <div>© ${new Date().getFullYear()} مكتبة سوفتات · كل الحقوق محفوظة</div>
     <div class="fine">تقدر تضيف الموقع على شاشة موبايلك من قائمة المتصفح: إضافة إلى الشاشة الرئيسية.</div>
   </footer>`;
@@ -392,7 +394,7 @@ function adHero() {
     <div class="ad-hero__copy">
       <h1 class="ad-hero__name"><span class="hw1">مكتبة</span><span class="hw2">سوفتات</span></h1>
       <p class="ad-hero__support">سوفت وملفات قنوات محدّثة لكل ماركة وموديل، تنزيل مباشر وشرح تركيب على شاشة واحدة.</p>
-      <a class="ad-hero__cta" id="adcta" href="#/new">
+      <a class="ad-hero__cta" id="adcta" href="${L('/new')}">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7.4 11.2L12 15.8l4.6-4.6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19.4h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
         حمّل السوفت
       </a>
@@ -445,7 +447,7 @@ function viewHome() {
   const s = state.stats;
   return `
   ${adHero()}
-  <a class="search" href="#/search"><svg><use href="#i-search"/></svg><span>دوّر بالماركة أو الموديل…</span><i class="hint">بحث</i></a>
+  <a class="search" href="${L('/search')}"><svg><use href="#i-search"/></svg><span>دوّر بالماركة أو الموديل…</span><i class="hint">بحث</i></a>
   <div class="stats">
     <div class="stat"><b>${fmt(s.files)}</b><span>ملف متاح</span></div>
     <div class="stat"><b>${fmt(s.brands)}</b><span>ماركة</span></div>
@@ -461,19 +463,19 @@ function viewHome() {
   ${adSlot('320 × 100', 'v1')}
 
   <section class="sec" id="newest">
-    <div class="shead"><h2>أحدث الملفات</h2><a href="#/new">كل الملفات ←</a></div>
+    <div class="shead"><h2>أحدث الملفات</h2><a href="${L('/new')}">كل الملفات ←</a></div>
     ${rows(newest(state.files).slice(0, 8))}
   </section>
 
   <section class="sec">
-    <div class="shead"><h2>فهرس الماركات</h2><a href="#/brands">الكل ←</a></div>
+    <div class="shead"><h2>فهرس الماركات</h2><a href="${L('/brands')}">الكل ←</a></div>
     <div class="bidx">${state.brands.map(brandRow).join('')}</div>
   </section>
 
   ${adSlot('728 × 90', 'v3')}
 
   <section class="sec">
-    <div class="shead"><h2>الأكثر تحميلًا</h2><a href="#/top">الترتيب ←</a></div>
+    <div class="shead"><h2>الأكثر تحميلًا</h2><a href="${L('/top')}">الترتيب ←</a></div>
     ${rows(byTop(state.files).slice(0, 5))}
   </section>
 
@@ -485,7 +487,7 @@ function viewHome() {
 }
 
 function viewBrands() {
-  return `${backLink('الرئيسية', '#/')}
+  return `${backLink('الرئيسية', L('/'))}
   <div class="kicker">الأقسام</div>
   <h1>كل الماركات</h1>
   <p class="deck">${state.stats.brands} ماركة و${state.stats.models} موديل و${state.stats.files} ملف. اختار ماركتك من تحت.</p>
@@ -506,7 +508,7 @@ function viewBrand(id, params) {
   const sel = {};
   attrs.forEach((a) => { const v = p.get(a.key); if (v) sel[a.key] = v; });
   const models = [...new Set([...(b.models || []), ...all.map((f) => f.model)])];
-  if (!models.length && !all.length) return `${backLink('الأقسام', '#/brands')}<div class="sempty"><b>مفيش ملفات للماركة دي</b><span>ارجع للأقسام واختار ماركة تانية</span></div>`;
+  if (!models.length && !all.length) return `${backLink('الأقسام', L('/brands'))}<div class="sempty"><b>مفيش ملفات للماركة دي</b><span>ارجع للأقسام واختار ماركة تانية</span></div>`;
   const files = all.filter((f) => (!modelFilter || f.model === modelFilter) && Object.keys(sel).every((k) => f.attrs && f.attrs[k] === sel[k]));
   const dl = all.reduce((sum, f) => sum + f.downloads, 0);
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -519,7 +521,7 @@ function viewBrand(id, params) {
       if (v) u.set(a.key, v);
     });
     const qs = u.toString();
-    return '#/brand/' + encodeURIComponent(id) + (qs ? '?' + qs : '');
+    return L('/brand/' + encodeURIComponent(id)) + (qs ? '?' + qs : '');
   };
   const activeLabels = attrs.filter((a) => sel[a.key]).map((a) => {
     const o = (a.options || []).find((x) => x.v === sel[a.key]);
@@ -536,12 +538,12 @@ function viewBrand(id, params) {
   const emptyModel = !!modelFilter && !all.some((f) => f.model === modelFilter);
   const empty = emptyModel
     ? `<div class="sempty"><b>موديل ${esc(modelFilter)} لسه من غير ملفات</b><span>المكتبة بتكبر أول بأول. لو عندك السوفت أو ملف القنوات للموديل ده ابعته وهينزل هنا.</span></div>
-      <a class="btn ghost" style="display:block;text-align:center" href="#/brand/${encodeURIComponent(id)}">رجوع لكل موديلات ${esc(b.ar)}</a>`
+      <a class="btn ghost" style="display:block;text-align:center" href="${L('/brand/' + encodeURIComponent(id))}">رجوع لكل موديلات ${esc(b.ar)}</a>`
     : !all.length
     ? `<div class="sempty"><b>ماركة ${esc(b.ar)} لسه من غير ملفات</b><span>الموديلات جاهزة فوق، وأول ما ينزل سوفت أو ملف قنوات هيظهر هنا.</span></div>`
     : `<div class="sempty"><b>مفيش ملفات بالفلاتر دي</b><span>جرّب تشيل فلتر أو تختار موديل تاني</span></div>
-      <a class="btn ghost" style="display:block;text-align:center" href="#/brand/${encodeURIComponent(id)}">امسح الفلاتر</a>`;
-  return `${backLink('الأقسام', '#/brands')}
+      <a class="btn ghost" style="display:block;text-align:center" href="${L('/brand/' + encodeURIComponent(id))}">امسح الفلاتر</a>`;
+  return `${backLink('الأقسام', L('/brands'))}
   <div class="kicker">الماركة</div>
   <h1>${esc(b.ar)}</h1>
   <p class="deck">${esc(b.en)} · ${all.length} ملف · ${models.length} موديل · ${compact(dl)} تحميل</p>
@@ -584,10 +586,10 @@ function viewList(kind) {
       title = 'برامج وأدوات';
       sub = 'أدوات ولودرات بتشتغل على الكمبيوتر مش على الرسيفر';
     }
-    chips = `<div class="modelrow"><a class="${kind === 'tools' ? 'on' : ''}" href="#/type/tools">كل البرامج (${tools.length})</a><a class="${kind === 'loaders' ? 'on' : ''}" href="#/loaders">لودرات (${loaders.length})</a>${kind === 'tools' ? `<a href="#/type/tools" class="plain">برامج أخرى (${others.length})</a>` : ''}</div>`;
+    chips = `<div class="modelrow"><a class="${kind === 'tools' ? 'on' : ''}" href="${L('/type/tools')}">كل البرامج (${tools.length})</a><a class="${kind === 'loaders' ? 'on' : ''}" href="${L('/loaders')}">لودرات (${loaders.length})</a>${kind === 'tools' ? `<a href="${L('/type/tools')}" class="plain">برامج أخرى (${others.length})</a>` : ''}</div>`;
   }
   else { files = newest(files); sub = 'كل الملفات مرتبة بتاريخ الإصدار'; }
-  return `${backLink('الرئيسية', '#/')}
+  return `${backLink('الرئيسية', L('/'))}
   <div class="kicker">${kind === 'channels' ? 'ملفات قنوات' : kind === 'tools' ? 'برامج' : kind === 'loaders' ? 'لودر' : kind === 'top' ? 'الترتيب' : 'الأرشيف'}</div>
   <h1>${title}</h1>
   <p class="deck">${sub} · ${files.length} ملف</p>
@@ -612,7 +614,7 @@ function viewOffline() {
          ${rows(files)}
        </section>`
     : `<div class="sempty"><b>قسم الأوفلاين لسه بيتجهز</b><span>مفيش ملفات هنا لحد الآن. أول ما تنزل هتظهر في القسم ده زي باقي الأقسام.</span></div>`;
-  return `${backLink('الرئيسية', '#/')}
+  return `${backLink('الرئيسية', L('/'))}
   <div class="kicker">أوفلاين</div>
   <h1>أوفلاين</h1>
   <p class="deck">سوفتات وملفات الأوفلاين · ${files.length} ملف</p>
@@ -623,18 +625,18 @@ function viewOffline() {
 
 function viewFile(id) {
   const f = byId(id);
-  if (!f) return `${backLink('الرئيسية', '#/')}<div class="sempty"><b>الملف مش موجود</b><span>يمكن اتحذف أو اللينك قديم</span></div>`;
+  if (!f) return `${backLink('الرئيسية', L('/'))}<div class="sempty"><b>الملف مش موجود</b><span>يمكن اتحذف أو اللينك قديم</span></div>`;
   const b = brandOf(f.brand);
   const similar = state.files.filter((x) => x.id !== f.id && (x.brand === f.brand || x.type === f.type)).slice(0, 4);
   const days = Object.keys(f.daily || {}).sort().slice(-7);
   const max = Math.max(1, ...days.map((d) => f.daily[d]));
   const bars = days.map((d) => `<i style="height:${Math.max(6, Math.round((f.daily[d] / max) * 100))}%" title="${f.daily[d]}"></i>`).join('');
   const dayNames = days.map((d) => `<span>${esc(new Intl.DateTimeFormat('ar-EG', { weekday: 'short' }).format(parseDate(d)))}</span>`).join('');
-  return `${backLink(b.ar, '#/brand/' + f.brand)}
+  return `${backLink(b.ar, L('/brand/' + f.brand))}
   <div class="kicker">${typeAr(f.type)}</div>
   <h1 class="ftitle">${esc(f.title.split('·')[0].trim())}</h1>
   ${f.title.includes('·') ? '<div class="vsub">' + esc(f.title.split('·').slice(1).join('·').trim()) + '</div>' : ''}
-  <div class="path"><a href="#/brand/${f.brand}">${esc(b.ar)}</a><span class="sep">·</span><a href="#/brand/${f.brand}?model=${encodeURIComponent(f.model)}">${esc(f.model)}</a></div>
+  <div class="path"><a href="${L('/brand/' + f.brand)}">${esc(b.ar)}</a><span class="sep">·</span><a href="${L('/brand/' + f.brand)}?model=${encodeURIComponent(f.model)}">${esc(f.model)}</a></div>
   <div class="sharerow">${shareButton(location.origin + langPrefix() + '/f/' + encodeURIComponent(f.id), f.title + ' · مكتبة سوفتات', 'شارك الملف')}${favButton(f)}</div>
   ${f.type === 'tools' ? '<div class="toolwarn">أداة بتشتغل على الكمبيوتر (ويندوز)، مش بتتحط على الرسيفر.</div>' : ''}
   ${f.hidden ? '<div class="hostnote warn"><b>الملف ده بيتعاد استضافته دلوقتي وهيرجع قريب.</b> اللينك القديم لسه شغال وهيرجّعك لنفس الصفحة.</div>' : f.via === 'mediafire' ? '<div class="hostnote">التحميل مستضاف على ميديافاير</div>' : f.via === 'archive' ? '<div class="hostnote">التحميل مستضاف على أرشيف الإنترنت</div>' : ''}
@@ -644,7 +646,7 @@ function viewFile(id) {
     <div><span>تاريخ الإصدار</span><b class="ar">${f.date ? esc(dateFmt(parseDate(f.date))) : '—'}</b>${f.date && !isEN() && hijri(parseDate(f.date)) ? `<em class="hijri ar">· ${esc(hijri(parseDate(f.date)))}</em>` : ''}</div>
     <div><span>حجم الملف</span><b class="ar">${esc(sizeText(f))}</b></div>
     <div class="fnrow"><span>اسم الملف</span><b class="fnval" dir="ltr">${esc(f.original || f.id)}</b></div>
-    ${(() => { const lid = launcherFor(f); return lid ? `<div class="lrow"><span>اللانشر</span><b><a class="lbtn" href="#/file/${encodeURIComponent(lid)}">تنزيل اللانشر</a></b></div>` : ''; })()}
+    ${(() => { const lid = launcherFor(f); return lid ? `<div class="lrow"><span>اللانشر</span><b><a class="lbtn" href="${L('/f/' + encodeURIComponent(lid))}">تنزيل اللانشر</a></b></div>` : ''; })()}
     <div><span>عدد التحميلات</span><b id="dlcount" dir="ltr">${fmt(f.downloads)}</b></div>
     ${((b.attrs || []).filter((a) => f.attrs && f.attrs[a.key]).map((a) => {
       const o = (a.options || []).find((x) => x.v === f.attrs[a.key]);
@@ -797,7 +799,7 @@ function viewContact() {
 function viewAccount() {
   const me = state.me;
   if (!me) {
-    return `${backLink('الرئيسية', '#/')}
+    return `${backLink('الرئيسية', L('/'))}
   <div class="kicker">حساب اختياري</div>
   <h1>حسابك في المكتبة</h1>
   <p class="deck">التصفح والتحميل شغالين من غير حساب خالص. الحساب بيفيدك لو عايز تحفظ ملفات وتلاقيها بسرعة على أي جهاز.</p>
@@ -813,13 +815,13 @@ function viewAccount() {
   }
   const favs = (me.favorites || []).map((id) => byId(id)).filter(Boolean);
   const dl = (me.downloads || []).map((d) => ({ id: d.id, title: d.title || (byId(d.id) || {}).title || d.id, ts: d.ts }));
-  return `${backLink('الرئيسية', '#/')}
+  return `${backLink('الرئيسية', L('/'))}
   <div class="kicker">حسابك</div>
   <h1>${esc(me.name || me.email)}</h1>
   <p class="deck">${esc(me.email)} · ${fmt(favs.length)} ملف محفوظ · ${fmt(dl.length)} تحميل في السجل</p>
   <div class="shead"><h2>الملفات المحفوظة</h2><span>${favs.length} ملف</span></div>
   ${favs.length ? rows(favs) : '<div class="sempty"><b>مفيش ملفات محفوظة</b><span>افتح أي ملف واضغط «احفظ» وهتلاقيه هنا.</span></div>'}
-  ${dl.length ? `<div class="shead"><h2>آخر التحميلات</h2><span>${dl.length}</span></div>${dl.slice(0, 12).map((d) => `<a class="row" href="#/file/${encodeURIComponent(d.id)}"><b>${esc(d.title)}</b><i>${esc((d.ts || '').slice(0, 10))}</i></a>`).join('')}` : ''}
+  ${dl.length ? `<div class="shead"><h2>آخر التحميلات</h2><span>${dl.length}</span></div>${dl.slice(0, 12).map((d) => `<a class="row" href="${L('/f/' + encodeURIComponent(d.id))}"><b>${esc(d.title)}</b><i>${esc((d.ts || '').slice(0, 10))}</i></a>`).join('')}` : ''}
   <button class="btn ghost" type="button" id="logoutbtn" style="margin-top:18px">خروج</button>
   ${footer()}`;
 }
@@ -874,7 +876,7 @@ async function loadMe() {
 }
 
 function viewSearch() {
-  return `${backLink('الرئيسية', '#/')}
+  return `${backLink('الرئيسية', L('/'))}
   <div class="kicker">بحث</div>
   <h1>دوّر على ملفك</h1>
   <p class="deck">اكتب اسم الماركة، أو رقم الموديل، أو نوع الملف. جرّب بالإنجليزي لو العربي مطلعش نتيجة.</p>
@@ -931,7 +933,7 @@ function renderAttrFields() {
 
 function viewAdmin() {
   if (!state.token) {
-    return `${backLink('الرئيسية', '#/')}
+    return `${backLink('الرئيسية', L('/'))}
     <div class="kicker">لوحة التحكم</div>
     <h1>دخول محمد</h1>
     <p class="deck">الصفحة دي ليك لوحدك. منها ترفع سوفت أو ملف قنوات جديد، وتشوف التحميلات، وتمسح أي ملف.</p>
@@ -942,7 +944,7 @@ function viewAdmin() {
     </section>`;
   }
   const recent = newest(state.allFiles || state.files).slice(0, 10);
-  return `${backLink('الرئيسية', '#/')}
+  return `${backLink('الرئيسية', L('/'))}
   <div class="kicker">لوحة التحكم</div>
   <h1>مرحبًا محمد</h1>
   <p class="deck">من هنا بتنشر ملف جديد في دقيقة، والعداد بيبدأ من صفر ويزيد مع كل تحميل.</p>
@@ -1011,6 +1013,50 @@ function currentPath() {
   return '/';
 }
 
+function navigate(path, replace) {
+  try {
+    if (replace) history.replaceState(null, '', path);
+    else history.pushState(null, '', path);
+  } catch (_) { location.assign(path); return; }
+  route();
+}
+
+/* one delegated listener: same-origin links navigate without a reload, so every
+   internal link stays a real URL a crawler can follow */
+function wireLinks() {
+  if (wireLinks.done) return;
+  wireLinks.done = true;
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || a.target || a.hasAttribute('download')) return;
+    const href = a.getAttribute('href') || '';
+    if (href.charAt(0) !== '/' || href.charAt(1) === '/') return;
+    if (href.indexOf('/download/') === 0 || href.indexOf('/api/') === 0) return;
+    let u;
+    try { u = new URL(a.href, location.origin); } catch (_) { return; }
+    if (u.host !== location.host) return;
+    e.preventDefault();
+    navigate(u.pathname + u.search);
+  });
+  window.addEventListener('popstate', () => route());
+}
+
+/* private visitor counter: the first load is counted server-side, so only
+   in-app navigations beacon */
+let __pvFirst = true;
+function pv(path) {
+  if (__pvFirst) { __pvFirst = false; return; }
+  try {
+    const dnt = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+    if (dnt === '1' || dnt === 'yes' || navigator.globalPrivacyControl === true) return;
+    const body = JSON.stringify({ p: path });
+    if (navigator.sendBeacon) navigator.sendBeacon('/api/pv', new Blob([body], { type: 'application/json' }));
+    else fetch('/api/pv', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+  } catch (_) {}
+}
+
 function mountStickyAd() {
   if (sessionStorage.getItem('adsticky_closed') === '1') return;
   if (document.querySelector('.dlbar')) return; /* صفحة الملف فيها شريط تحميل ثابت — مش هنحط إعلان فوقه */
@@ -1037,6 +1083,7 @@ function mountStickyAd() {
 
 function route() {
   const raw = currentPath();
+  pv(raw.split('?')[0] || '/');
   const [path, qs] = raw.split('?');
   const params = new URLSearchParams(qs || '');
   const parts = path.split('/').filter(Boolean).map((p) => { try { return decodeURIComponent(p); } catch (_) { return p; } });
@@ -1111,7 +1158,7 @@ function afterRender(parts) {
   const fav = $('#favbtn');
   if (fav) {
     fav.addEventListener('click', async () => {
-      if (!state.me) { location.hash = '#/account'; return; }
+      if (!state.me) { navigate(L('/account')); return; }
       const id = fav.dataset.id;
       const on = !fav.classList.contains('on');
       fav.disabled = true;
@@ -1251,7 +1298,7 @@ function uploadFile(e) {
     if (xhr.status === 200 && d.ok) {
       await loadCatalog();
       toast('تم نشر الملف');
-      location.hash = '#/file/' + encodeURIComponent(d.file.id);
+      navigate(L('/f/' + encodeURIComponent(d.file.id)));
     } else toast(d.error || 'الرفع فشل، جرّب تاني');
   };
   xhr.onerror = () => { btn.disabled = false; prog.classList.remove('on'); toast('الرفع فشل، اتأكد من الاتصال'); };
@@ -1260,6 +1307,11 @@ function uploadFile(e) {
 
 /* ------------------------------- boot ----------------------------------- */
 (async function boot() {
+  // old #/… links (bookmarks, shares, indexed pages) land on the real path
+  if (location.hash.indexOf('#/') === 0) {
+    const mapped = location.hash.slice(1).replace(/^\/file\//, '/f/');
+    try { history.replaceState(null, '', mapped + location.search); } catch (_) {}
+  }
   const md = $('#mastdate');
   if (md) {
     const now = new Date();
@@ -1280,17 +1332,7 @@ function uploadFile(e) {
     return;
   }
   window.addEventListener('hashchange', route);
-  // عدّاد الزيارات: نبضة صغيرة عند التنقل داخل الموقع فقط (لا تعطّل الصفحة، ولا تعمل مع إشارة عدم التتبع)
-  window.addEventListener('hashchange', () => {
-    try {
-      const dnt = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
-      if (dnt === '1' || dnt === 'yes' || navigator.globalPrivacyControl === true) return;
-      const body = JSON.stringify({ p: '/#/' + String(location.hash || '').replace(/^#\/?/, '') });
-      if (navigator.sendBeacon) navigator.sendBeacon('/api/pv', new Blob([body], { type: 'application/json' }));
-      else fetch('/api/pv', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
-    } catch (_) {}
-  });
-  window.addEventListener('popstate', route);
+  wireLinks();
   route();
   const bootEl = document.getElementById('boot');
   if (bootEl) {

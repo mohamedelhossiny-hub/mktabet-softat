@@ -1,10 +1,9 @@
 /* مكتبة سوفتات — interface language (ar default, en optional) */
 'use strict';
 
-var SOFA_LANG = (function () {
-  if (/^\/en(\/|$)/.test(location.pathname)) return 'en';
-  try { return localStorage.getItem('sofa_lang') === 'en' ? 'en' : 'ar'; } catch (_) { return 'ar'; }
-})();
+// the URL decides the language: /en/... is English, everything else Arabic,
+// so each language keeps one crawlable address
+var SOFA_LANG = /^\/en(\/|$)/.test(location.pathname) ? 'en' : 'ar';
 
 var EN = {
   'مكتبة سوفتات': 'Mktabet Softat',
@@ -226,12 +225,8 @@ function setLang(lang) {
   try { localStorage.setItem('sofa_lang', SOFA_LANG); } catch (_) {}
   var path = location.pathname.replace(/^\/en(?=\/|$)/, '') || '/';
   var next = SOFA_LANG === 'en' ? ('/en' + (path === '/' ? '/' : path)) : path;
-  if (window.history && window.history.replaceState) window.history.replaceState(null, '', next + location.hash);
-  applyI18n(document.body);
-  if (typeof route === 'function') route();
-  applyI18n(document.body);
-  var t = document.title;
-  if (SOFA_LANG === 'en') document.title = t.replace('مكتبة سوفتات', 'Mktabet Softat');
+  // each language has its own crawlable URL: switch with a real navigation
+  location.assign(next + location.search);
 }
 
 function wireLang() {

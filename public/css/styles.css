@@ -75,6 +75,12 @@ h1 em{font-style:normal;color:var(--accent)}
 .ad__slot img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
 .ad__slot--net{aspect-ratio:auto;min-height:100px}
 @media (max-width:520px){.ad__slot{aspect-ratio:16/7}}
+.ad__slot--house{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;text-decoration:none;box-sizing:border-box}
+.ad__glyph{font-size:26px;line-height:1;flex:none;opacity:.95}
+.ad__txt{display:flex;flex-direction:column;gap:4px;text-align:right;flex:1;min-width:0}
+.ad__txt b{font-family:Cairo,sans-serif;font-size:15px;font-weight:800;line-height:1.35}
+.ad__txt i{font-family:Cairo,sans-serif;font-size:11.5px;font-style:normal;opacity:.95}
+@media (max-width:520px){.ad__slot--house{padding:11px 12px}.ad__txt b{font-size:13px}.ad__txt i{font-size:10.5px}.ad__glyph{font-size:21px}}
 
 /* -------------------------------- sections ------------------------------- */
 .sec{margin-top:26px}

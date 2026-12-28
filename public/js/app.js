@@ -86,7 +86,7 @@ function fileRow(f, i) {
   </a>`;
 }
 
-const rows = (files) => `<div class="rows">${files.map((f, i) => fileRow(f, i) + (i === 4 && files.length > 6 ? adSlot('320 × 100') : '')).join('')}</div>`;
+const rows = (files) => `<div class="rows">${files.map((f, i) => fileRow(f, i) + (i === 4 && files.length > 6 ? adSlot('320 × 100', 'v2') : '')).join('')}</div>`;
 
 function brandRow(b) {
   return `<a class="brow" href="#/brand/${b.id}"><b>${esc(b.ar)}</b><i>${esc(b.en)}</i><span>${b.count}</span></a>`;
@@ -96,16 +96,28 @@ function brandRow(b) {
 const AD = {
   mode: 'house', // 'house' = كرييتيف المكتبة | 'network' = شبكة إعلانية (أدسترّا)
   house: { href: '#/new', img: '/img/ad-d1-wide.png', alt: 'مكتبة سوفتات' },
+  // كل مكان في الصفحة له شكل ولون مختلف، والتبديل لشبكة إعلانية بيحصل من mode واحد
+  variants: {
+    v1: { kind: 'img' },
+    v2: { kind: 'text', bg: 'linear-gradient(135deg,#07332f,#0f7a6c)', ink: '#eafff9', accent: '#7ff0d4', title: 'ملفات القنوات جاهزة للتحميل', sub: 'شغّل الفلاشة وابحث تلقائي', href: '#/type/channels', glyph: '📡' },
+    v3: { kind: 'text', bg: 'linear-gradient(135deg,#4a2a05,#a76a12)', ink: '#fff8ec', accent: '#ffd79a', title: 'اللودرات وأدوات الكمبيوتر', sub: 'تفليش الرسيفر من الويندوز', href: '#/loaders', glyph: '🛠' },
+    v4: { kind: 'text', bg: 'linear-gradient(135deg,#141a33,#2f3f6b)', ink: '#eef1ff', accent: '#b9c6ff', title: 'بتدوّر على موديل معيّن؟', sub: 'اكتب الموديل في البحث وهتلاقيه', href: '#/new', glyph: '🔍' }
+  },
   // لما تتوافق أدسترّا: بدّل mode لـ 'network' وحط سكربت الوحدة هنا (نفس المقاس، بدون تعديل تصميم)
   network: { script: '' }
 };
-const adSlot = (size) => {
+const adSlot = (size, variant) => {
   const net = AD.mode === 'network' && AD.network.script;
+  const v = AD.variants[variant] || AD.variants.v1;
+  const body = v.kind === 'img'
+    ? `<a class="ad__slot" href="${AD.house.href}"><img src="${AD.house.img}" alt="${AD.house.alt}" width="1600" height="600" loading="lazy" decoding="async"></a>`
+    : `<a class="ad__slot ad__slot--house" href="${v.href}" style="background:${v.bg};color:${v.ink}">
+         <span class="ad__glyph" aria-hidden="true">${v.glyph}</span>
+         <span class="ad__txt"><b>${v.title}</b><i style="color:${v.accent}">${v.sub}</i></span>
+       </a>`;
   return `<aside class="ad" data-ad="${size}" aria-label="مساحة إعلانية">
     <b class="ad__label">إعلان</b>
-    ${net
-      ? `<div class="ad__slot ad__slot--net" data-net-slot="${size}"></div>`
-      : `<a class="ad__slot" href="${AD.house.href}"><img src="${AD.house.img}" alt="${AD.house.alt}" width="1600" height="600" loading="lazy" decoding="async"></a>`}
+    ${net ? `<div class="ad__slot ad__slot--net" data-net-slot="${size}"></div>` : body}
   </aside>`;
 };
 function mountAds() {
@@ -283,7 +295,7 @@ function viewHome() {
     <div class="stat"><b>${compact(s.downloads)}</b><span>تحميل</span></div>
   </div>
 
-  ${adSlot('320 × 100')}
+  ${adSlot('320 × 100', 'v1')}
 
   <section class="sec" id="newest">
     <div class="shead"><h2>أحدث الملفات</h2><a href="#/new">كل الملفات ←</a></div>
@@ -295,7 +307,7 @@ function viewHome() {
     <div class="bidx">${state.brands.map(brandRow).join('')}</div>
   </section>
 
-  ${adSlot('728 × 90')}
+  ${adSlot('728 × 90', 'v3')}
 
   <section class="sec">
     <div class="shead"><h2>الأكثر تحميلًا</h2><a href="#/top">الترتيب ←</a></div>

@@ -989,8 +989,8 @@ function viewAdmin() {
   if (!state.token) {
     return `${backLink('الرئيسية', L('/'))}
     <div class="kicker">لوحة التحكم</div>
-    <h1>دخول محمد</h1>
-    <p class="deck">الصفحة دي ليك لوحدك. منها ترفع سوفت أو ملف قنوات جديد، وتشوف التحميلات، وتمسح أي ملف.</p>
+    <h1>تسجيل الدخول</h1>
+    <p class="deck">الصفحة دي للإدارة. منها ترفع سوفت أو ملف قنوات جديد، وتشوف التحميلات، وتمسح أي ملف.</p>
     <section class="blk">
       <h3>تسجيل الدخول</h3>
       <div class="field"><label for="pass">كلمة السر</label><input id="pass" type="password" placeholder="••••••••" autocomplete="current-password"></div>
@@ -1000,7 +1000,7 @@ function viewAdmin() {
   const recent = newest(state.allFiles || state.files).slice(0, 10);
   return `${backLink('الرئيسية', L('/'))}
   <div class="kicker">لوحة التحكم</div>
-  <h1>مرحبًا محمد</h1>
+  <h1>لوحة التحكم</h1>
   <p class="deck">من هنا بتنشر ملف جديد في دقيقة، والعداد بيبدأ من صفر ويزيد مع كل تحميل.</p>
 
   <div class="statgrid">
@@ -1381,7 +1381,7 @@ function afterRender(parts) {
       const password = $('#pass').value;
       const r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
       const d = await r.json();
-      if (d.ok) { state.token = d.token; sessionStorage.setItem('sofa_token', d.token); toast('أهلاً يا محمد'); route(); }
+      if (d.ok) { state.token = d.token; sessionStorage.setItem('sofa_token', d.token); toast('تم الدخول'); route(); }
       else toast('كلمة السر غير صحيحة');
     };
     login.addEventListener('click', go);

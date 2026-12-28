@@ -161,7 +161,6 @@ var EN = {
   'مش قادر أحفظ': 'Could not save',
   'الاتصال مش تمام': 'Connection problem',
   'كلمة السر غير صحيحة': 'Wrong password',
-  'أهلاً يا محمد': 'Welcome back'
 };
 
 /* dynamic strings: [regex, replacement] applied to whole text nodes */

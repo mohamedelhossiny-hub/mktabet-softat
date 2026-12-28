@@ -314,6 +314,8 @@ function viewHome() {
     <div class="stat"><b>${compact(s.downloads)}</b><span>تحميل</span></div>
   </div>
 
+  <div class="sharerow">${shareButton(location.origin + location.pathname, 'مكتبة سوفتات · سوفت وملفات قنوات الرسيفرات', 'شارك المكتبة')}</div>
+
   ${adSlot('320 × 100', 'v1')}
 
   <section class="sec" id="newest">
@@ -401,6 +403,7 @@ function viewBrand(id, params) {
   <div class="kicker">الماركة</div>
   <h1>${esc(b.ar)}</h1>
   <p class="deck">${esc(b.en)} · ${all.length} ملف · ${models.length} موديل · ${compact(dl)} تحميل</p>
+  <div class="sharerow">${shareButton(location.origin + location.pathname + '#/brand/' + b.id, 'سوفتات ' + b.ar + ' · مكتبة سوفتات', 'شارك الماركة')}</div>
   <div class="modelrow">
     <a class="${!modelFilter ? 'on' : ''}" href="${qurl({ model: '' })}">كل الموديلات</a>
     ${models.map((m) => `<a class="${modelFilter === m ? 'on' : ''}" href="${qurl({ model: m })}">${esc(m)}</a>`).join('')}
@@ -468,6 +471,7 @@ function viewFile(id) {
   <h1 class="ftitle">${esc(f.title.split('·')[0].trim())}</h1>
   ${f.title.includes('·') ? '<div class="vsub">' + esc(f.title.split('·').slice(1).join('·').trim()) + '</div>' : ''}
   <div class="path"><a href="#/brand/${f.brand}">${esc(b.ar)}</a><span class="sep">·</span><a href="#/brand/${f.brand}?model=${encodeURIComponent(f.model)}">${esc(f.model)}</a></div>
+  <div class="sharerow">${shareButton(location.origin + location.pathname + '#/file/' + encodeURIComponent(f.id), f.title + ' · مكتبة سوفتات', 'شارك الملف')}</div>
   ${f.type === 'tools' ? '<div class="toolwarn">أداة بتشتغل على الكمبيوتر (ويندوز)، مش بتتحط على الرسيفر.</div>' : ''}
   ${f.hidden ? '<div class="hostnote warn"><b>الملف ده بيتعاد استضافته دلوقتي وهيرجع قريب.</b> اللينك القديم لسه شغال وهيرجّعك لنفس الصفحة.</div>' : f.via === 'mediafire' ? '<div class="hostnote">التحميل مستضاف على ميديافاير</div>' : f.via === 'archive' ? '<div class="hostnote">التحميل مستضاف على أرشيف الإنترنت</div>' : ''}
 

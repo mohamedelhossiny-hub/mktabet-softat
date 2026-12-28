@@ -1,5 +1,5 @@
-const CACHE = 'sofa-v107';
-const SHELL = ['/', '/index.html', '/css/styles.css', '/js/app.js', '/manifest.webmanifest',
+const CACHE = 'sofa-v108';
+const SHELL = ['/', '/index.html', '/css/styles.css?v=108', '/js/app.js?v=108', '/manifest.webmanifest',
   '/fonts/cairo-arabic.woff2', '/fonts/cairo-latin.woff2', '/fonts/amiri-arabic-bold.woff2', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-180.png', '/icons/icon-32.png', '/icons/icon-maskable-512.png', '/icons/splash-1170x2532.png', '/icons/splash-2048x2048.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -43,4 +43,4 @@ self.addEventListener('fetch', (e) => {
 
 // build v106
 
-// build v107
+// build v108

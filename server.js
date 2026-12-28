@@ -679,7 +679,7 @@ function bodyHome(d, isEn) {
      ['/type/tools', isEn ? 'Tools' : 'برامج'], ['/loaders', isEn ? 'Loaders' : 'لودرات'], ['/offline', isEn ? 'Offline' : 'أوفلاين'],
      ['/new', isEn ? 'Newest' : 'أحدث الملفات'], ['/top', isEn ? 'Most downloaded' : 'الأكثر تحميلًا']]
       .map((x) => '<li><a href="' + (isEn ? '/en' + x[0] : x[0]) + '">' + xh(x[1]) + '</a></li>').join('') + '</ul>' +
-    + ('<section class="appblock"><div class="appblock__txt"><h3>' + (isEn ? 'The Mktabet Softat app' : 'تطبيق مكتبة سوفتات') + '</h3>'
+    ('<section class="appblock"><div class="appblock__txt"><h3>' + (isEn ? 'The Mktabet Softat app' : 'تطبيق مكتبة سوفتات') + '</h3>'
     + '<p>' + (isEn ? 'The same library on your home screen, opening faster than the browser.' : 'نفس المكتبة على شاشة موبايلك، بتفتح أسرع من المتصفح.') + '</p></div>'
     + '<a class="btn ink appblock__btn" href="/app/mktabetsoftat.apk">' + (isEn ? 'Install the app' : 'ثبّت التطبيق') + '</a>'
     + '<ol class="appblock__steps"><li>' + (isEn ? 'Download the file.' : 'نزّل الملف.') + '</li>'

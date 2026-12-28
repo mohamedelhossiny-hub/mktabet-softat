@@ -981,6 +981,33 @@ const server = http.createServer((req, res) => {
     return sendJSON(res, 200, { ok: true, deleted: n, freedBytes: freed });
   }
 
+  // bulk retitle: up to 500 rows per call, one save
+  if (pathname === '/api/admin/retitle' && method === 'POST') {
+    if (!uploadAuthOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 512000) req.destroy(); });
+    req.on('end', () => {
+      let p = null;
+      try { p = JSON.parse(body || '{}'); } catch (_) {}
+      const items = (p && Array.isArray(p.items)) ? p.items.slice(0, 500) : null;
+      if (!items) return sendJSON(res, 400, { ok: false, error: 'items مطلوبة' });
+      db = readDB();
+      const byId = new Map(db.files.map((f) => [f.id, f]));
+      let changed = 0, missing = 0;
+      for (const it of items) {
+        const f = byId.get(String(it && it.id || ''));
+        if (!f) { missing++; continue; }
+        const t = String(it.title || '').trim();
+        if (!t || t === f.title) continue;
+        f.title = t.slice(0, 180);
+        changed++;
+      }
+      if (changed) save();
+      return sendJSON(res, 200, { ok: true, changed, missing, total: db.files.length });
+    });
+    return;
+  }
+
   if (pathname === '/api/admin/update' && method === 'POST') {
     if (!uploadAuthOK(req)) return sendJSON(res, 401, { ok: false, error: 'غير مصرح' });
     let body = '';

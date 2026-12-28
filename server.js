@@ -828,10 +828,13 @@ function seoRoute(req, res, pathname) {
     const enUrl = SITE_URL + '/en/brand/' + encodeURIComponent(b.id);
     const canonical = isEn ? enUrl : arUrl;
     const brandEn = b.en || b.ar;
-    const title = isEn ? (brandEn + ' firmware · Mktabet Softat') : ('سوفتات ' + b.ar + ' · ' + SITE_NAME);
+    // three brands share the name «صن بلص» (sunplus / 1506 / 1507): give each its own title
+    const dupe = d.brands.filter((x) => (x.ar || '') === (b.ar || '')).length > 1;
+    const suffix = dupe ? ' ' + String(b.id).toUpperCase() : '';
+    const title = isEn ? (brandEn + suffix + ' firmware · Mktabet Softat') : ('سوفتات ' + b.ar + suffix + ' · ' + SITE_NAME);
     const desc = isEn
-      ? trimTo(brandEn + ' receiver firmware and channel files: ' + mine.length + ' files available to download, sorted by model with release date, size and install guide.', 300)
-      : trimTo('سوفت وير وملفات قنوات ' + b.ar + (b.en ? ' (' + b.en + ')' : '') + ': ' + mine.length + ' ملف متاح للتحميل، مرتبة حسب الموديل مع تاريخ الإصدار والحجم وشرح التركيب.', 300);
+      ? trimTo(brandEn + suffix + ' receiver firmware and channel files: ' + mine.length + ' files available to download, sorted by model with release date, size and install guide.', 300)
+      : trimTo('سوفت وير وملفات قنوات ' + b.ar + suffix + (b.en ? ' (' + b.en + ')' : '') + ': ' + mine.length + ' ملف متاح للتحميل، مرتبة حسب الموديل مع تاريخ الإصدار والحجم وشرح التركيب.', 300);
     const top = mine.slice().sort((a, z) => (z.date || '').localeCompare(a.date || '')).slice(0, 20);
     sendPage(res, 200, headBlock({
       title,

@@ -543,3 +543,7 @@ html[data-theme="dark"] .btn.ghost:hover{background:rgba(124,140,255,.12)}
 .appblock__btn{white-space:nowrap}
 .appblock__steps{grid-column:1/-1;margin:0;padding-inline-start:18px;color:var(--dim);font-size:13px;line-height:1.9}
 @media (max-width:600px){.appblock{grid-template-columns:1fr}.appblock__btn{width:100%;justify-content:center}}
+
+/* pause */
+.pausebar{position:sticky;top:0;z-index:60;background:#3a2a05;color:#ffe8a8;border-bottom:1px solid #6b4f0a;font-size:13px;line-height:1.7;padding:8px 14px;text-align:center}
+.pausebox{margin:16px 0;padding:14px 16px;border:1px solid rgba(255,200,80,.35);border-radius:12px;background:rgba(255,200,80,.08);color:#ffe8a8;font-size:14px;line-height:1.8}

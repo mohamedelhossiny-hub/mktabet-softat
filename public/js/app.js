@@ -153,6 +153,7 @@ async function loadHome() {
   state.files = data.files || [];
   state.stats = data.stats || {};
   state.counts = data.counts || {};
+  state.paused = Boolean(data.paused);
   state.partial = true;
 }
 async function getJSON(url) {
@@ -174,6 +175,7 @@ async function loadRouteData(parts, params) {
     const d = await getJSON('/api/file/' + encodeURIComponent(parts[1] || ''));
     state.files = d.file ? [d.file] : [];
     state.similar = d.similar || [];
+    state.paused = Boolean(d.paused);
     return true;
   }
   if (p0 === 'search') return true;            // the search view fetches per query
@@ -756,7 +758,7 @@ function viewFile(id) {
   ${adPlaceholder('file-end', '320 × 100')}
   ${adDesk()}
   ${footer()}
-  <div class="dlbar"><div class="in">${f.hidden ? `<button class="btn" disabled>الملف بيتعاد استضافته</button>` : `<a class="btn" id="dlbtn" href="${L('/download/' + encodeURIComponent(f.id))}" rel="nofollow"><svg aria-hidden="true"><use href="#i-download"/></svg> تحميل ${typeAr(f.type)} · ${esc(sizeText(f))}</a>`}</div></div>`;
+  <div class="dlbar"><div class="in">${state.paused ? `<button class="btn" disabled>الموقع موقوف مؤقتًا · التحميل هيرجع قريب</button>` : f.hidden ? `<button class="btn" disabled>الملف بيتعاد استضافته</button>` : `<a class="btn" id="dlbtn" href="${L('/download/' + encodeURIComponent(f.id))}" rel="nofollow"><svg aria-hidden="true"><use href="#i-download"/></svg> تحميل ${typeAr(f.type)} · ${esc(sizeText(f))}</a>`}</div></div>`;
 }
 
 function favButton(f) {
@@ -989,6 +991,7 @@ function runSearch() {
   return;
 }
 function paintResults(box, res, q) {
+  if (state.paused) { box.innerHTML = '<div class="sempty"><b>الموقع موقوف مؤقتًا</b><span>البحث والتحميل هيرجعوا قريب.</span></div>'; return; }
   const label = q ? esc(state.q) : 'فلاتر';
   if (res.length) {
     box.innerHTML = `<div class="shead" style="margin-top:22px"><h2>${res.length} نتيجة</h2><span>${label}</span></div>` + rows(newest(res));
@@ -1085,6 +1088,12 @@ function viewAdmin() {
     <div><b>${fmt(state.stats.brands)}</b><span>ماركة</span></div>
     <div><b>${fmt(state.stats.models)}</b><span>موديل</span></div>
   </div>
+
+  <section class="blk" id="pauseblk">
+    <h3>إيقاف الموقع مؤقتًا</h3>
+    <p id="pausestate">…</p>
+    <button class="btn ink" id="pausebtn" type="button">…</button>
+  </section>
 
   <section class="blk" id="pwblk">
     <h3>تغيير كلمة السر</h3>
@@ -1460,6 +1469,22 @@ function afterRender(parts) {
       runSearch();
     }));
     setTimeout(() => q.focus({ preventScroll: true }), 120);
+  }
+  const pausebtn = $('#pausebtn');
+  if (pausebtn) {
+    const show = (paused) => {
+      $('#pausestate').textContent = paused ? 'الموقع موقوف دلوقتي: الزوار بيشوفوا التنبيه والتحميل مقفول.' : 'الموقع شغال عادي.';
+      pausebtn.textContent = paused ? 'شغّل الموقع' : 'وقّف الموقع';
+      pausebtn.dataset.next = paused ? '0' : '1';
+    };
+    show(Boolean(state.paused));
+    pausebtn.addEventListener('click', async () => {
+      const next = pausebtn.dataset.next === '1';
+      const r = await fetch('/api/admin/pause', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-token': state.token }, body: JSON.stringify({ paused: next }) });
+      const d = await r.json();
+      if (d.ok) { state.paused = d.paused; show(d.paused); toast(d.paused ? 'الموقع اتوقف' : 'الموقع اشتغل'); }
+      else toast('مش عارف أغيّر الحالة');
+    });
   }
   const pwbtn = $('#pwbtn');
   if (pwbtn) {

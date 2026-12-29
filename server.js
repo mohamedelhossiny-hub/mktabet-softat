@@ -360,7 +360,8 @@ function headBlock(o) {
   ].join('\n');
 }
 
-function sendPage(res, status, head, lang, body) {
+function sendPage(res, status, head, lang, body, opts) {
+  const paused = isPaused() && !(opts && opts.noBanner);
   let html = indexTemplate().replace(/<!--SEO:HEAD-->[\s\S]*?<!--\/SEO:HEAD-->/, '<!--SEO:HEAD-->\n' + head + '\n<!--/SEO:HEAD-->');
   if (body) html = html.replace('<main id="app" class="wrap"></main>', '<main id="app" class="wrap">' + body + '</main>');
   if (lang === 'en') {
@@ -369,6 +370,7 @@ function sendPage(res, status, head, lang, body) {
     html = html.replace(/<header class="mast">[\s\S]*?<\/header>/, (m) => m.replace(/href="\/(?!\/)/g, 'href="/en/'));
     html = html.replace(/<nav class="tabs"[\s\S]*?<\/nav>/, (m) => m.replace(/href="\/(?!\/)/g, 'href="/en/'));
   }
+  if (paused) html = html.replace('<main id="app" class="wrap">', pauseBannerHtml(lang === 'en') + '<main id="app" class="wrap">');
   writeMaybeGzip(res, status, html, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
 }
 
@@ -715,7 +717,9 @@ function bodyFile(d, f, isEn) {
     + (f.date ? '<dt>' + (isEn ? 'Release date' : 'تاريخ الإصدار') + '</dt><dd><time datetime="' + xh(f.date) + '">' + xh(f.date) + '</time></dd>' : '') +
     row(isEn ? 'Size' : 'الحجم', fileSize(f)) + row(isEn ? 'File name' : 'اسم الملف', f.original) +
     row(isEn ? 'Downloads' : 'عدد التحميلات', String(f.downloads || 0)) + '</dl>' +
-    '<p><a href="/download/' + encodeURIComponent(f.id) + '" rel="nofollow">' + (isEn ? 'Download ' : 'تحميل ') + xh(fTitle(f)) + '</a></p>' +
+    (isPaused()
+      ? '<div class="pausebox">' + (isEn ? PAUSE_EN : PAUSE_AR) + '</div>'
+      : '<p><a href="/download/' + encodeURIComponent(f.id) + '" rel="nofollow">' + (isEn ? 'Download ' : 'تحميل ') + xh(fTitle(f)) + '</a></p>') +
     '<h2>' + (isEn ? 'Similar files' : 'ملفات مشابهة') + '</h2>' + listFiles(similar, isEn, 8);
 }
 
@@ -923,7 +927,7 @@ function seoRoute(req, res, pathname) {
     sendPage(res, 200, headBlock({
       title: 'لوحة التحكم · ' + SITE_NAME, desc: 'لوحة تحكم مكتبة سوفتات.',
       canonical: SITE_URL + '/admin', altAr: SITE_URL + '/admin', altEn: SITE_URL + '/admin', lang: 'ar', noindex: true
-    }), 'ar');
+    }), 'ar', null, { noBanner: true });
     return true;
   }
 
@@ -1054,6 +1058,24 @@ function seoRoute(req, res, pathname) {
     }]
   }), isEn ? 'en' : 'ar', bodyFile(d, f, isEn));
   return true;
+}
+
+/* ------------------------------- pause ----------------------------------- */
+/* one switch: db.site.paused on the volume. true = the site is paused. */
+function isPaused() {
+  try { const d = readDB(); return Boolean(d.site && d.site.paused); } catch (_) { return false; }
+}
+const PAUSE_AR = 'الموقع موقوف مؤقتًا. الملفات والتحميل هيرجعوا قريب، ولو محتاج حاجة كلّمنا.';
+const PAUSE_EN = 'The site is paused for now. Files and downloads come back soon.';
+function pauseNoticeHtml(isEn) {
+  const L = (x) => (isEn ? '/en' : '') + x;
+  return '<nav class="crumbs"><a href="' + L('/') + '">' + (isEn ? 'Home' : 'الرئيسية') + '</a></nav>'
+    + '<article class="guide"><h1>' + (isEn ? 'The site is paused' : 'الموقع موقوف مؤقتًا') + '</h1>'
+    + '<p class="deck">' + (isEn ? PAUSE_EN : PAUSE_AR) + '</p>'
+    + '<p><a class="btn ink" href="' + L('/') + '">' + (isEn ? 'Back to the library' : 'رجوع للمكتبة') + '</a></p></article>';
+}
+function pauseBannerHtml(isEn) {
+  return '<div class="pausebar" role="status">' + (isEn ? PAUSE_EN : PAUSE_AR) + '</div>';
 }
 
 /* ------------------------------ manifest pages ---------------------------- */
@@ -1392,7 +1414,7 @@ const server = http.createServer((req, res) => {
     for (const f of vis) counts[f.brand] = (counts[f.brand] || 0) + 1;
     const stats = { files: vis.length, brands: Object.keys(counts).length, downloads: vis.reduce((n, f) => n + (f.downloads || 0), 0) };
     const brands = d.brands.filter((b) => counts[b.id]).map((b) => Object.assign({}, b, { count: counts[b.id] }));
-    return sendJSON(res, 200, { files, brands, counts, stats, total: vis.length });
+    return sendJSON(res, 200, { files, brands, counts, stats, total: vis.length, paused: isPaused() });
   }
   if (pathname.indexOf('/api/brand/') === 0 && method === 'GET') {
     let id = pathname.slice('/api/brand/'.length);
@@ -1412,10 +1434,11 @@ const server = http.createServer((req, res) => {
     const similar = visibleFiles(d)
       .filter((x) => x.id !== f.id && (x.brand === f.brand || x.type === f.type))
       .slice(0, 4);
-    return sendJSON(res, 200, { file: f, brand: d.brands.find((b) => b.id === f.brand) || null, similar });
+    return sendJSON(res, 200, { file: f, brand: d.brands.find((b) => b.id === f.brand) || null, similar, paused: isPaused() });
   }
   // ---- server-side search: the client never holds the whole catalog
   if (pathname === '/api/search' && method === 'GET') {
+    if (isPaused()) return sendJSON(res, 200, { files: [], total: 0, paused: true });
     const u = new URL(req.url, 'http://localhost');
     const q = (u.searchParams.get('q') || '').trim().toLowerCase();
     const filters = {};
@@ -1495,6 +1518,23 @@ const server = http.createServer((req, res) => {
       if (checkAdminPassword(pass)) { LOGIN_FAILS.delete(ip); return sendJSON(res, 200, { ok: true, token: pass }); }
       noteLoginFail(ip);
       return sendJSON(res, 401, { ok: false, error: 'اسم المستخدم أو كلمة السر مش صح' });
+    });
+    return;
+  }
+
+  // pause switch (admin only)
+  if (pathname === '/api/admin/pause' && method === 'POST') {
+    if (!authOK(req)) return sendJSON(res, 401, { ok: false });
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 1024) req.destroy(); });
+    req.on('end', () => {
+      let j = {};
+      try { j = JSON.parse(body || '{}'); } catch (_) {}
+      db = readDB();
+      db.site = db.site || {};
+      db.site.paused = Boolean(j.paused);
+      writeDB(db);
+      return sendJSON(res, 200, { ok: true, paused: db.site.paused });
     });
     return;
   }
@@ -2009,9 +2049,17 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  if (pathname === '/sunplus' || pathname === '/sunplus/' || pathname === '/sunplus.html') { serveStandalone(req, res, SUNPLUS_PAGE); return true; }
+  if (pathname === '/sunplus' || pathname === '/sunplus/' || pathname === '/sunplus.html') {
+    if (isPaused()) { sendPage(res, 200, headBlock({ title: 'الموقع موقوف مؤقتًا · ' + SITE_NAME, desc: PAUSE_AR, canonical: SITE_URL + '/sunplus', noindex: true }), 'ar', pauseNoticeHtml(false)); return true; }
+    serveStandalone(req, res, SUNPLUS_PAGE);
+    return true;
+  }
   if ((pathname === '/app/mktabetsoftat.apk' || pathname === '/app/mktabetsoftat-1.1.apk') && (method === 'GET' || method === 'HEAD')) { serveApk(req, res); return true; }
   if (pathname.startsWith('/download/') && method === 'GET') {
+    if (isPaused()) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>الموقع موقوف مؤقتًا · مكتبة سوفتات</title><style>body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#0b0f1e;color:#e9ecf6;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}.c{background:#151a2b;border:1px solid #262c42;border-radius:16px;padding:30px;max-width:460px;text-align:center}h1{font-size:20px;margin:0 0 12px}p{color:#9aa3bd;line-height:1.8;margin:0 0 20px}a{display:inline-block;background:#2a2f9e;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:700}</style></head><body><div class="c"><h1>الموقع موقوف مؤقتًا</h1><p>' + PAUSE_AR + '</p><a href="/">رجوع للمكتبة</a></div></body></html>');
+    }
     let id = pathname.slice('/download/'.length);
     try { id = decodeURIComponent(id); } catch (_) {}
     db = readDB();

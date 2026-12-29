@@ -1056,6 +1056,20 @@ function seoRoute(req, res, pathname) {
   return true;
 }
 
+/* ------------------------------ manifest pages ---------------------------- */
+// a standalone manifest page, served as its own document so nothing on the site rewrites it
+const SUNPLUS_PAGE = path.join(PUBLIC, 'pages', 'sunplus.html');
+function serveStandalone(req, res, file, cache) {
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('not found'); }
+    if (req.method === 'HEAD') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': st.size }); return res.end(); }
+    fs.readFile(file, (e2, buf) => {
+      if (e2) { res.writeHead(500); return res.end('error'); }
+      writeMaybeGzip(res, 200, buf, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': cache || 'no-cache' });
+    });
+  });
+}
+
 /* ---------------------------------- app ---------------------------------- */
 // the Android build, served with its own type so the phone downloads it
 const APK_PATH = path.join(PUBLIC, 'app', 'mktabetsoftat.apk');
@@ -1995,6 +2009,7 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (pathname === '/sunplus' || pathname === '/sunplus/' || pathname === '/sunplus.html') { serveStandalone(req, res, SUNPLUS_PAGE); return true; }
   if ((pathname === '/app/mktabetsoftat.apk' || pathname === '/app/mktabetsoftat-1.1.apk') && (method === 'GET' || method === 'HEAD')) { serveApk(req, res); return true; }
   if (pathname.startsWith('/download/') && method === 'GET') {
     let id = pathname.slice('/download/'.length);
